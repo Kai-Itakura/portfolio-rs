@@ -54,6 +54,9 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
             || relative == Path::new("src/query_service.rs"),
         query_service_module: query_service_module(relative),
         in_application: in_module(relative, "application"),
+        in_dependency: in_module(relative, "dependency"),
+        in_infrastructure: in_module(relative, "infrastructure"),
+        in_presentation: in_module(relative, "app") || in_module(relative, "components"),
         violations: Vec::new(),
     };
     let mut checker = Checker::new(rules, cx);
