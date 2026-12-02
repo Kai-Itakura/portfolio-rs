@@ -265,21 +265,25 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
   失敗すると渡した値は返らないが、失敗したものは保存し直さないので困らない。
   `ensureDeletable` は何も変えないので `&self` を受け取る
 
-### 表示のための計算（未実装）
+### 表示のための計算（クエリサービス）
 
-どれも純粋な関数で、入力だけから出力が決まる。結果は保存しない。
+ドメインの外の `src/query_service/` に置く。DB（v1 はインメモリ DB）から読み、表示用の型を返す。
+状態は変えず、結果は保存しない。依存（DB）を先に受け取り、引数なしで呼べる関数を返す（カリー化）。
 
 ```
-stackPanel : List<AnyProject> -> List<Technology> -> List<StackRow>
-timeline   : List<AnyProject> -> List<TimelineItem>
+stackPanel : InMemoryDb -> (unit -> StackPanel)
+timeline   : InMemoryDb -> (unit -> Timeline)
 ```
 
 - どちらも公開している案件だけを対象にする。作品も、持ち主の個人開発が公開しているときだけ見せる
-- `stackPanel` は案件だけを数え、作品は数えない。どの公開している案件にも使われていない技術は行にしない
+- `stackPanel` は案件だけを数え、作品は数えない。どの公開している案件にも使われていない技術は行にしない。
+  カテゴリは 5 つとも、決まった順（言語、ライブラリ・フレームワーク、DB、インフラ・開発ツール、業務ツール）で返す
+- `timeline` は開始月が新しい順に並べる。開始月が同じなら、継続中を先に、次に終了月が新しい順
 - 件数とゲージは、保存した写しから表示のたびに計算する。保存すると元のデータと食い違う余地が生まれ、
-  ゲージは最大値が変わるたびに全行が変わるため
+  ゲージは最大値が変わるたびに全行が変わるため。ゲージと年表の長さ（「1年4ヶ月」）は、まだ作っていない
 
-`StackRow` と `TimelineItem` は表示用の型で、ドメインの外（読み取り側）に置く。
+表示用の型（`StackPanel`、`StackPanelCategory`、`StackPanelRow`、`Timeline`、`TimelineItem`）は、
+それぞれのクエリサービスのファイルに置く。
 件数・ゲージ・並び順の規則は [`architecture.md`](architecture.md) の「使用技術（Stack パネル）」にある。
 
 ## 不変条件のありか
