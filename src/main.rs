@@ -1,7 +1,6 @@
 mod app;
 mod application;
 mod components;
-mod dependency;
 mod domain;
 mod infrastructure;
 mod query_service;

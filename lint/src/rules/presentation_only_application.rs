@@ -4,7 +4,8 @@ use super::Rule;
 use crate::context::Context;
 use crate::use_tree::refers_to_crate_module;
 
-const LOWER_LAYERS: &[&str] = &["domain", "infrastructure", "query_service"];
+const ALL_LOWER_LAYERS: &[&str] = &["domain", "infrastructure", "query_service"];
+const PAGE_FORBIDDEN: &[&str] = &["domain"];
 
 pub struct PresentationOnlyApplication;
 
@@ -13,16 +14,21 @@ impl Rule for PresentationOnlyApplication {
         if !cx.in_presentation {
             return;
         }
+        let forbidden = if cx.in_page {
+            PAGE_FORBIDDEN
+        } else {
+            ALL_LOWER_LAYERS
+        };
         let Item::Use(item) = item else {
             return;
         };
-        for layer in LOWER_LAYERS {
+        for layer in forbidden {
             if refers_to_crate_module(&item.tree, layer) {
                 cx.report(
                     item.use_token.span,
                     "presentation-only-application",
                     format!(
-                        "ページやコンポーネントが `{layer}` を `use` している。データは組み立てる場所（dependency.rs）とアプリケーション層から受け取る"
+                        "`{layer}` を `use` している。ページはドメインを直接使わず、コンポーネントはページから値を受け取る"
                     ),
                 );
             }

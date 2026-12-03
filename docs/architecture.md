@@ -34,14 +34,13 @@ portfolio-rs/
 ├── app.css                   # Tailwind の入力（@theme のトークン）
 ├── src/
 │   ├── main.rs               # topcoat::start(app::router())
-│   ├── app.rs                # ルートレイアウト + トップページ + router()（dependency::register を呼ぶ）
-│   ├── app/
+│   ├── app.rs                # ルートレイアウト + トップページ + router()（共有の部品を app_context に登録する）
+│   ├── app/                  # ページ。ページごとに依存を解決し、ワークフローを呼んで表示する
 │   │   ├── about.rs
 │   │   ├── works.rs
 │   │   └── works/
 │   │       └── slug.rs
 │   ├── components/           # 共通コンポーネント
-│   ├── dependency.rs         # 組み立てる場所。共有の部品を登録し、ユースケースに関数を渡して呼ぶ
 │   ├── application/          # アプリケーション層。ユースケースごとに、受け取った関数を組み合わせる
 │   ├── query_service/        # クエリサービス。DB から読んで表示用の型を作る（1 ファイル = 1 つの表示用の型）
 │   ├── domain/               # 案件・技術などのドメインの型（docs/domain-model.md）

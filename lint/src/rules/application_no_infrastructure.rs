@@ -18,7 +18,7 @@ impl Rule for ApplicationNoInfrastructure {
             cx.report(
                 item.use_token.span,
                 "application-no-infrastructure",
-                "アプリケーション層がインフラを `use` している。必要なものは、組み立てる場所（dependency.rs）から関数で受け取る"
+                "アプリケーション層がインフラを `use` している。必要なものは、ページから関数で受け取る"
                     .to_string(),
             );
         }

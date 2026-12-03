@@ -9,7 +9,7 @@ pub struct Context<'a> {
     pub in_domain: bool,
     pub in_query_service: bool,
     pub in_application: bool,
-    pub in_dependency: bool,
+    pub in_page: bool,
     pub in_infrastructure: bool,
     pub in_presentation: bool,
     pub query_service_module: Option<String>,
