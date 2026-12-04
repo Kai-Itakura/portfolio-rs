@@ -6,7 +6,7 @@ pub struct About {
     pub stack_panel: StackPanel,
 }
 
-pub fn about(timeline: impl Fn() -> Timeline, stack_panel: impl Fn() -> StackPanel) -> About {
+pub fn get_about(timeline: impl Fn() -> Timeline, stack_panel: impl Fn() -> StackPanel) -> About {
     About {
         timeline: timeline(),
         stack_panel: stack_panel(),
@@ -18,13 +18,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn about_combines_results_when_both_queries_return() {
+    fn get_about_combines_results_when_both_queries_return() {
         let timeline = || Timeline { items: Vec::new() };
         let stack_panel = || StackPanel {
             categories: Vec::new(),
         };
 
-        let result = about(timeline, stack_panel);
+        let result = get_about(timeline, stack_panel);
 
         assert!(result.timeline.items.is_empty());
         assert!(result.stack_panel.categories.is_empty());

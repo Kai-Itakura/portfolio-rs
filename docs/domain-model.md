@@ -271,14 +271,14 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
 状態は変えず、結果は保存しない。依存（DB）を先に受け取り、引数なしで呼べる関数を返す（カリー化）。
 
 ```
-stackPanel : InMemoryDb -> (unit -> StackPanel)
-timeline   : InMemoryDb -> (unit -> Timeline)
+getStackPanel : InMemoryDb -> (unit -> StackPanel)
+getTimeline   : InMemoryDb -> (unit -> Timeline)
 ```
 
 - どちらも公開している案件だけを対象にする。作品も、持ち主の個人開発が公開しているときだけ見せる
-- `stackPanel` は案件だけを数え、作品は数えない。どの公開している案件にも使われていない技術は行にしない。
+- `getStackPanel` は案件だけを数え、作品は数えない。どの公開している案件にも使われていない技術は行にしない。
   カテゴリは 5 つとも、決まった順（言語、ライブラリ・フレームワーク、DB、インフラ・開発ツール、業務ツール）で返す
-- `timeline` は開始月が新しい順に並べる。開始月が同じなら、継続中を先に、次に終了月が新しい順
+- `getTimeline` は開始月が新しい順に並べる。開始月が同じなら、継続中を先に、次に終了月が新しい順
 - 件数とゲージは、保存した写しから表示のたびに計算する。保存すると元のデータと食い違う余地が生まれ、
   ゲージは最大値が変わるたびに全行が変わるため。ゲージと年表の長さ（「1年4ヶ月」）は、まだ作っていない
 

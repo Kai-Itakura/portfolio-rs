@@ -19,11 +19,11 @@ pub struct InMemoryDb {
 impl InMemoryDb {
     /// `data/v1.jsonc` の v1 のデータを入れた DB を作る。
     pub fn from_v1_data() -> Result<Self, LoadError> {
-        let data = v1_data::load()?;
+        let data = v1_data::load_v1_data()?;
         let projects = data
             .projects
             .into_iter()
-            .map(|project| (project_id(&project), project))
+            .map(|project| (get_project_id(&project), project))
             .collect();
         let technologies = data
             .technologies
@@ -37,7 +37,7 @@ impl InMemoryDb {
     }
 }
 
-fn project_id(project: &AnyProject) -> ProjectId {
+fn get_project_id(project: &AnyProject) -> ProjectId {
     match project {
         AnyProject::Professional(project) => project.id,
         AnyProject::Personal(project) => project.id,

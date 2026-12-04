@@ -10,7 +10,7 @@ pub enum ButtonVariant {
 }
 
 impl ButtonVariant {
-    fn classes(self) -> &'static str {
+    fn to_class_names(self) -> &'static str {
         match self {
             Self::Primary => "bg-fg text-bg transition-opacity hover:opacity-88",
             Self::Ghost => {
@@ -27,7 +27,7 @@ pub enum ButtonSize {
 }
 
 impl ButtonSize {
-    fn classes(self) -> &'static str {
+    fn to_class_names(self) -> &'static str {
         match self {
             Self::Small => "h-8 px-3.25 text-[13.5px]",
             Self::Large => "h-10 px-4.5 text-[14.5px]",
@@ -35,6 +35,6 @@ impl ButtonSize {
     }
 }
 
-pub fn button_variants(variant: ButtonVariant, size: ButtonSize) -> Class<impl ClassEntries> {
-    class!(BASE_CLASS, variant.classes(), size.classes())
+pub fn build_button_class(variant: ButtonVariant, size: ButtonSize) -> Class<impl ClassEntries> {
+    class!(BASE_CLASS, variant.to_class_names(), size.to_class_names())
 }

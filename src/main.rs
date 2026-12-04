@@ -8,5 +8,5 @@ mod site;
 
 #[tokio::main]
 async fn main() {
-    topcoat::start(app::router()).await.unwrap();
+    topcoat::start(app::build_router()).await.unwrap();
 }

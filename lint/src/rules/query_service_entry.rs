@@ -12,14 +12,15 @@ impl Rule for QueryServiceEntry {
         let Some(module) = cx.query_service_module.clone() else {
             return;
         };
+        let entry_name = format!("get_{module}");
         let fns = public_fns(&file.items);
         match fns.as_slice() {
-            [entry] if entry.sig.ident == module => {}
+            [entry] if entry.sig.ident == entry_name => {}
             [entry] => cx.report(
                 entry.sig.ident.span(),
                 "query-service-entry",
                 format!(
-                    "公開関数 `{}` の名前がファイル名と違う。`{module}.rs` の公開関数は `{module}` にする",
+                    "公開関数 `{}` の名前が違う。`{module}.rs` の公開関数は `{entry_name}` にする",
                     entry.sig.ident
                 ),
             ),
@@ -27,7 +28,7 @@ impl Rule for QueryServiceEntry {
                 Span::call_site(),
                 "query-service-entry",
                 format!(
-                    "`{module}.rs` の公開関数は `{module}` の 1 つだけにする（今は {} 個）。補助の関数は非公開にする",
+                    "`{module}.rs` の公開関数は `{entry_name}` の 1 つだけにする（今は {} 個）。補助の関数は非公開にする",
                     fns.len()
                 ),
             ),

@@ -37,7 +37,7 @@ struct Usage {
     first_used: YearMonth,
 }
 
-pub fn stack_panel(db: &InMemoryDb) -> impl Fn() -> StackPanel {
+pub fn get_stack_panel(db: &InMemoryDb) -> impl Fn() -> StackPanel {
     || {
         let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
         let mut usages: HashMap<TechnologyId, Usage> = HashMap::new();
@@ -117,23 +117,23 @@ mod tests {
     use crate::domain::project::project_kind::{Personal, Professional};
     use crate::domain::technology::Technology;
 
-    fn year_month(year: i32, month: Month) -> YearMonth {
+    fn build_year_month(year: i32, month: Month) -> YearMonth {
         YearMonth { year, month }
     }
 
-    fn technology_id(n: u128) -> TechnologyId {
+    fn build_technology_id(n: u128) -> TechnologyId {
         TechnologyId::from(Ulid::from(n))
     }
 
-    fn technology(n: u128, name: &str, category: Category) -> Technology {
+    fn build_technology(n: u128, name: &str, category: Category) -> Technology {
         Technology {
-            id: technology_id(n),
+            id: build_technology_id(n),
             name: name.to_string(),
             category,
         }
     }
 
-    fn professional(
+    fn build_professional(
         n: u128,
         start: YearMonth,
         end: Option<YearMonth>,
@@ -145,13 +145,16 @@ mod tests {
             format!("案件{n}"),
             String::new(),
             Period::from_dates(start, end).unwrap(),
-            technologies.iter().map(|n| technology_id(*n)).collect(),
+            technologies
+                .iter()
+                .map(|n| build_technology_id(*n))
+                .collect(),
             publication,
             Professional,
         ))
     }
 
-    fn db(projects: Vec<AnyProject>, technologies: Vec<Technology>) -> InMemoryDb {
+    fn build_db(projects: Vec<AnyProject>, technologies: Vec<Technology>) -> InMemoryDb {
         let projects = projects
             .into_iter()
             .map(|project| {
@@ -172,7 +175,7 @@ mod tests {
         }
     }
 
-    fn rows(panel: &StackPanel, category: Category) -> Vec<(&str, usize)> {
+    fn get_rows(panel: &StackPanel, category: Category) -> Vec<(&str, usize)> {
         panel
             .categories
             .iter()
@@ -188,9 +191,9 @@ mod tests {
     }
 
     #[test]
-    fn stack_panel_lists_five_categories_in_order_when_no_projects() {
-        let db = db(vec![], vec![]);
-        let query = stack_panel(&db);
+    fn get_stack_panel_lists_five_categories_in_order_when_no_projects() {
+        let db = build_db(vec![], vec![]);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
@@ -203,302 +206,302 @@ mod tests {
     }
 
     #[test]
-    fn stack_panel_counts_projects_when_technology_is_shared() {
-        let db = db(
+    fn get_stack_panel_counts_projects_when_technology_is_shared() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::August),
+                    build_year_month(2025, Month::August),
                     None,
                     Publication::Published,
                     &[10],
                 ),
             ],
-            vec![technology(10, "TypeScript", Category::Language)],
+            vec![build_technology(10, "TypeScript", Category::Language)],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("TypeScript", 2)]);
+        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 2)]);
     }
 
     #[test]
-    fn stack_panel_ignores_project_when_unpublished() {
-        let db = db(
+    fn get_stack_panel_ignores_project_when_unpublished() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Unpublished,
                     &[10, 11],
                 ),
             ],
             vec![
-                technology(10, "TypeScript", Category::Language),
-                technology(11, "Go", Category::Language),
+                build_technology(10, "TypeScript", Category::Language),
+                build_technology(11, "Go", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("TypeScript", 1)]);
+        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
     }
 
     #[test]
-    fn stack_panel_puts_technology_in_its_category_when_categories_differ() {
-        let db = db(
-            vec![professional(
+    fn get_stack_panel_puts_technology_in_its_category_when_categories_differ() {
+        let db = build_db(
+            vec![build_professional(
                 1,
-                year_month(2025, Month::March),
+                build_year_month(2025, Month::March),
                 None,
                 Publication::Published,
                 &[10, 11],
             )],
             vec![
-                technology(10, "TypeScript", Category::Language),
-                technology(11, "MySQL", Category::Database),
+                build_technology(10, "TypeScript", Category::Language),
+                build_technology(11, "MySQL", Category::Database),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("TypeScript", 1)]);
-        assert_eq!(rows(&result, Category::Database), [("MySQL", 1)]);
+        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
+        assert_eq!(get_rows(&result, Category::Database), [("MySQL", 1)]);
     }
 
     #[test]
-    fn stack_panel_orders_by_count_when_counts_differ() {
-        let db = db(
+    fn get_stack_panel_orders_by_count_when_counts_differ() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2023, Month::July),
-                    Some(year_month(2023, Month::July)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2023, Month::July)),
                     Publication::Published,
                     &[10, 11],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                     &[11],
                 ),
             ],
             vec![
-                technology(10, "Go", Category::Language),
-                technology(11, "TypeScript", Category::Language),
+                build_technology(10, "Go", Category::Language),
+                build_technology(11, "TypeScript", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
         assert_eq!(
-            rows(&result, Category::Language),
+            get_rows(&result, Category::Language),
             [("TypeScript", 2), ("Go", 1)]
         );
     }
 
     #[test]
-    fn stack_panel_orders_by_last_used_when_counts_are_equal() {
-        let db = db(
+    fn get_stack_panel_orders_by_last_used_when_counts_are_equal() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2023, Month::July),
-                    Some(year_month(2023, Month::July)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2023, Month::July)),
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2023, Month::July),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                     &[11],
                 ),
-                professional(
+                build_professional(
                     3,
-                    year_month(2023, Month::July),
+                    build_year_month(2023, Month::July),
                     None,
                     Publication::Published,
                     &[12],
                 ),
             ],
             vec![
-                technology(10, "A", Category::Language),
-                technology(11, "B", Category::Language),
-                technology(12, "C", Category::Language),
+                build_technology(10, "A", Category::Language),
+                build_technology(11, "B", Category::Language),
+                build_technology(12, "C", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
         assert_eq!(
-            rows(&result, Category::Language),
+            get_rows(&result, Category::Language),
             [("C", 1), ("B", 1), ("A", 1)]
         );
     }
 
     #[test]
-    fn stack_panel_keeps_latest_end_when_later_project_ends_earlier() {
-        let db = db(
+    fn get_stack_panel_keeps_latest_end_when_later_project_ends_earlier() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2023, Month::July),
-                    Some(year_month(2023, Month::July)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2023, Month::July)),
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     3,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                     &[11, 11],
                 ),
-                professional(
+                build_professional(
                     4,
-                    year_month(2023, Month::July),
-                    Some(year_month(2023, Month::July)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2023, Month::July)),
                     Publication::Published,
                     &[11],
                 ),
             ],
             vec![
-                technology(10, "A", Category::Language),
-                technology(11, "B", Category::Language),
+                build_technology(10, "A", Category::Language),
+                build_technology(11, "B", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("A", 2), ("B", 2)]);
+        assert_eq!(get_rows(&result, Category::Language), [("A", 2), ("B", 2)]);
     }
 
     #[test]
-    fn stack_panel_orders_by_first_used_when_last_used_is_equal() {
-        let db = db(
+    fn get_stack_panel_orders_by_first_used_when_last_used_is_equal() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2023, Month::July),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2023, Month::July),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                     &[10],
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                     &[11],
                 ),
             ],
             vec![
-                technology(10, "A", Category::Language),
-                technology(11, "B", Category::Language),
+                build_technology(10, "A", Category::Language),
+                build_technology(11, "B", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("B", 1), ("A", 1)]);
+        assert_eq!(get_rows(&result, Category::Language), [("B", 1), ("A", 1)]);
     }
 
     #[test]
-    fn stack_panel_orders_by_name_when_usage_is_equal() {
-        let db = db(
-            vec![professional(
+    fn get_stack_panel_orders_by_name_when_usage_is_equal() {
+        let db = build_db(
+            vec![build_professional(
                 1,
-                year_month(2025, Month::March),
+                build_year_month(2025, Month::March),
                 None,
                 Publication::Published,
                 &[10, 11],
             )],
             vec![
-                technology(10, "TypeScript", Category::Language),
-                technology(11, "Go", Category::Language),
+                build_technology(10, "TypeScript", Category::Language),
+                build_technology(11, "Go", Category::Language),
             ],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
         assert_eq!(
-            rows(&result, Category::Language),
+            get_rows(&result, Category::Language),
             [("Go", 1), ("TypeScript", 1)]
         );
     }
 
     #[test]
-    fn stack_panel_counts_personal_project_when_published() {
+    fn get_stack_panel_counts_personal_project_when_published() {
         let personal = AnyProject::Personal(Project::new(
             ProjectId::from(Ulid::from(1)),
             String::new(),
             String::new(),
-            Period::from_dates(year_month(2026, Month::July), None).unwrap(),
-            [technology_id(10)].into_iter().collect(),
+            Period::from_dates(build_year_month(2026, Month::July), None).unwrap(),
+            [build_technology_id(10)].into_iter().collect(),
             Publication::Published,
             Personal { work: None },
         ));
-        let db = db(
+        let db = build_db(
             vec![personal],
-            vec![technology(10, "Rust", Category::Language)],
+            vec![build_technology(10, "Rust", Category::Language)],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("Rust", 1)]);
+        assert_eq!(get_rows(&result, Category::Language), [("Rust", 1)]);
     }
 
     #[test]
-    fn stack_panel_skips_technology_when_not_registered() {
-        let db = db(
-            vec![professional(
+    fn get_stack_panel_skips_technology_when_not_registered() {
+        let db = build_db(
+            vec![build_professional(
                 1,
-                year_month(2025, Month::March),
+                build_year_month(2025, Month::March),
                 None,
                 Publication::Published,
                 &[10, 99],
             )],
-            vec![technology(10, "Go", Category::Language)],
+            vec![build_technology(10, "Go", Category::Language)],
         );
-        let query = stack_panel(&db);
+        let query = get_stack_panel(&db);
 
         let result = query();
 
-        assert_eq!(rows(&result, Category::Language), [("Go", 1)]);
+        assert_eq!(get_rows(&result, Category::Language), [("Go", 1)]);
     }
 }

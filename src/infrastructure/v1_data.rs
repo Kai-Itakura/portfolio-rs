@@ -77,11 +77,11 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-pub fn load() -> Result<V1Data, LoadError> {
-    parse(V1_DATA)
+pub fn load_v1_data() -> Result<V1Data, LoadError> {
+    parse_v1_data(V1_DATA)
 }
 
-fn parse(text: &str) -> Result<V1Data, LoadError> {
+fn parse_v1_data(text: &str) -> Result<V1Data, LoadError> {
     let file: FileData = jsonc_parser::parse_to_serde_value(text, &Default::default())
         .map_err(|error| LoadError::Parse(error.to_string()))?;
 

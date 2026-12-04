@@ -22,26 +22,26 @@ pub struct TimelineItem {
     pub technologies: Vec<String>,
 }
 
-pub fn timeline(db: &InMemoryDb) -> impl Fn() -> Timeline {
+pub fn get_timeline(db: &InMemoryDb) -> impl Fn() -> Timeline {
     || {
         let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
         let mut items: Vec<TimelineItem> = projects
             .values()
             .filter_map(|project| match project {
-                AnyProject::Professional(project) => to_item(project, &db.technologies),
-                AnyProject::Personal(project) => to_item(project, &db.technologies),
+                AnyProject::Professional(project) => to_timeline_item(project, &db.technologies),
+                AnyProject::Personal(project) => to_timeline_item(project, &db.technologies),
             })
             .collect();
         items.sort_by(|a, b| {
             b.start
                 .cmp(&a.start)
-                .then_with(|| end_order(b.end).cmp(&end_order(a.end)))
+                .then_with(|| to_end_sort_key(b.end).cmp(&to_end_sort_key(a.end)))
         });
         Timeline { items }
     }
 }
 
-fn to_item<K: ProjectKind>(
+fn to_timeline_item<K: ProjectKind>(
     project: &Project<K>,
     technologies: &HashMap<TechnologyId, Technology>,
 ) -> Option<TimelineItem> {
@@ -68,7 +68,7 @@ fn to_item<K: ProjectKind>(
     })
 }
 
-fn end_order(end: Option<YearMonth>) -> (bool, Option<YearMonth>) {
+fn to_end_sort_key(end: Option<YearMonth>) -> (bool, Option<YearMonth>) {
     (end.is_none(), end)
 }
 
@@ -85,23 +85,23 @@ mod tests {
     use crate::domain::project::project_kind::{Personal, Professional};
     use crate::domain::technology::category::Category;
 
-    fn year_month(year: i32, month: Month) -> YearMonth {
+    fn build_year_month(year: i32, month: Month) -> YearMonth {
         YearMonth { year, month }
     }
 
-    fn technology_id(n: u128) -> TechnologyId {
+    fn build_technology_id(n: u128) -> TechnologyId {
         TechnologyId::from(Ulid::from(n))
     }
 
-    fn technology(n: u128, name: &str) -> Technology {
+    fn build_technology(n: u128, name: &str) -> Technology {
         Technology {
-            id: technology_id(n),
+            id: build_technology_id(n),
             name: name.to_string(),
             category: Category::Language,
         }
     }
 
-    fn project<K: ProjectKind>(
+    fn build_project<K: ProjectKind>(
         n: u128,
         start: YearMonth,
         end: Option<YearMonth>,
@@ -114,22 +114,25 @@ mod tests {
             format!("案件{n}"),
             format!("案件{n}の説明"),
             Period::from_dates(start, end).unwrap(),
-            technologies.iter().map(|n| technology_id(*n)).collect(),
+            technologies
+                .iter()
+                .map(|n| build_technology_id(*n))
+                .collect(),
             publication,
             kind,
         )
     }
 
-    fn professional(
+    fn build_professional(
         n: u128,
         start: YearMonth,
         end: Option<YearMonth>,
         publication: Publication,
     ) -> AnyProject {
-        AnyProject::Professional(project(n, start, end, publication, &[], Professional))
+        AnyProject::Professional(build_project(n, start, end, publication, &[], Professional))
     }
 
-    fn db(projects: Vec<AnyProject>, technologies: Vec<Technology>) -> InMemoryDb {
+    fn build_db(projects: Vec<AnyProject>, technologies: Vec<Technology>) -> InMemoryDb {
         let projects = projects
             .into_iter()
             .map(|project| {
@@ -150,7 +153,7 @@ mod tests {
         }
     }
 
-    fn titles(timeline: &Timeline) -> Vec<&str> {
+    fn get_titles(timeline: &Timeline) -> Vec<&str> {
         timeline
             .items
             .iter()
@@ -159,17 +162,17 @@ mod tests {
     }
 
     #[test]
-    fn timeline_returns_published_project_when_published() {
-        let db = db(
-            vec![professional(
+    fn get_timeline_returns_published_project_when_published() {
+        let db = build_db(
+            vec![build_professional(
                 1,
-                year_month(2025, Month::March),
-                Some(year_month(2025, Month::September)),
+                build_year_month(2025, Month::March),
+                Some(build_year_month(2025, Month::September)),
                 Publication::Published,
             )],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
@@ -178,30 +181,30 @@ mod tests {
         };
         assert_eq!(item.title, "案件1");
         assert_eq!(item.description, "案件1の説明");
-        assert_eq!(item.start, year_month(2025, Month::March));
-        assert_eq!(item.end, Some(year_month(2025, Month::September)));
+        assert_eq!(item.start, build_year_month(2025, Month::March));
+        assert_eq!(item.end, Some(build_year_month(2025, Month::September)));
     }
 
     #[test]
-    fn timeline_excludes_project_when_unpublished() {
-        let db = db(
+    fn get_timeline_excludes_project_when_unpublished() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Unpublished,
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::RemovedUpstream,
                 ),
             ],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
@@ -209,17 +212,17 @@ mod tests {
     }
 
     #[test]
-    fn timeline_returns_none_end_when_ongoing() {
-        let db = db(
-            vec![professional(
+    fn get_timeline_returns_none_end_when_ongoing() {
+        let db = build_db(
+            vec![build_professional(
                 1,
-                year_month(2026, Month::January),
+                build_year_month(2026, Month::January),
                 None,
                 Publication::Published,
             )],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
@@ -227,35 +230,35 @@ mod tests {
     }
 
     #[test]
-    fn timeline_includes_personal_project_when_published() {
-        let personal = AnyProject::Personal(project(
+    fn get_timeline_includes_personal_project_when_published() {
+        let personal = AnyProject::Personal(build_project(
             1,
-            year_month(2026, Month::July),
+            build_year_month(2026, Month::July),
             None,
             Publication::Published,
             &[],
             Personal { work: None },
         ));
-        let db = db(vec![personal], vec![]);
-        let query = timeline(&db);
+        let db = build_db(vec![personal], vec![]);
+        let query = get_timeline(&db);
 
         let result = query();
 
-        assert_eq!(titles(&result), ["案件1"]);
+        assert_eq!(get_titles(&result), ["案件1"]);
     }
 
     #[test]
-    fn timeline_excludes_personal_project_when_unpublished() {
-        let personal = AnyProject::Personal(project(
+    fn get_timeline_excludes_personal_project_when_unpublished() {
+        let personal = AnyProject::Personal(build_project(
             1,
-            year_month(2026, Month::July),
+            build_year_month(2026, Month::July),
             None,
             Publication::Unpublished,
             &[],
             Personal { work: None },
         ));
-        let db = db(vec![personal], vec![]);
-        let query = timeline(&db);
+        let db = build_db(vec![personal], vec![]);
+        let query = get_timeline(&db);
 
         let result = query();
 
@@ -263,108 +266,108 @@ mod tests {
     }
 
     #[test]
-    fn timeline_sorts_newest_start_first_when_starts_differ() {
-        let db = db(
+    fn get_timeline_sorts_newest_start_first_when_starts_differ() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2023, Month::July),
+                    build_year_month(2023, Month::July),
                     None,
                     Publication::Published,
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::August),
+                    build_year_month(2025, Month::August),
                     None,
                     Publication::Published,
                 ),
-                professional(
+                build_professional(
                     3,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Published,
                 ),
             ],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
-        assert_eq!(titles(&result), ["案件2", "案件3", "案件1"]);
+        assert_eq!(get_titles(&result), ["案件2", "案件3", "案件1"]);
     }
 
     #[test]
-    fn timeline_puts_ongoing_first_when_starts_are_equal() {
-        let db = db(
+    fn get_timeline_puts_ongoing_first_when_starts_are_equal() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
+                    build_year_month(2025, Month::March),
                     None,
                     Publication::Published,
                 ),
             ],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
-        assert_eq!(titles(&result), ["案件2", "案件1"]);
+        assert_eq!(get_titles(&result), ["案件2", "案件1"]);
     }
 
     #[test]
-    fn timeline_puts_later_end_first_when_starts_are_equal() {
-        let db = db(
+    fn get_timeline_puts_later_end_first_when_starts_are_equal() {
+        let db = build_db(
             vec![
-                professional(
+                build_professional(
                     1,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::May)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::May)),
                     Publication::Published,
                 ),
-                professional(
+                build_professional(
                     2,
-                    year_month(2025, Month::March),
-                    Some(year_month(2025, Month::September)),
+                    build_year_month(2025, Month::March),
+                    Some(build_year_month(2025, Month::September)),
                     Publication::Published,
                 ),
             ],
             vec![],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
-        assert_eq!(titles(&result), ["案件2", "案件1"]);
+        assert_eq!(get_titles(&result), ["案件2", "案件1"]);
     }
 
     #[test]
-    fn timeline_sorts_technology_names_when_project_has_several() {
-        let with_stack = AnyProject::Professional(project(
+    fn get_timeline_sorts_technology_names_when_project_has_several() {
+        let with_stack = AnyProject::Professional(build_project(
             1,
-            year_month(2025, Month::March),
+            build_year_month(2025, Month::March),
             None,
             Publication::Published,
             &[10, 11, 12],
             Professional,
         ));
-        let db = db(
+        let db = build_db(
             vec![with_stack],
             vec![
-                technology(10, "TypeScript"),
-                technology(11, "Go"),
-                technology(12, "React"),
+                build_technology(10, "TypeScript"),
+                build_technology(11, "Go"),
+                build_technology(12, "React"),
             ],
         );
-        let query = timeline(&db);
+        let query = get_timeline(&db);
 
         let result = query();
 
@@ -372,17 +375,17 @@ mod tests {
     }
 
     #[test]
-    fn timeline_skips_technology_when_not_registered() {
-        let with_stack = AnyProject::Professional(project(
+    fn get_timeline_skips_technology_when_not_registered() {
+        let with_stack = AnyProject::Professional(build_project(
             1,
-            year_month(2025, Month::March),
+            build_year_month(2025, Month::March),
             None,
             Publication::Published,
             &[10, 99],
             Professional,
         ));
-        let db = db(vec![with_stack], vec![technology(10, "Go")]);
-        let query = timeline(&db);
+        let db = build_db(vec![with_stack], vec![build_technology(10, "Go")]);
+        let query = get_timeline(&db);
 
         let result = query();
 

@@ -10,14 +10,14 @@ use topcoat::{
 
 use crate::components::{
     base_layout::base_layout,
-    button::{ButtonSize, ButtonVariant, button_variants},
+    button::{ButtonSize, ButtonVariant, build_button_class},
     work_card::work_card,
 };
 use crate::infrastructure::in_memory_db::InMemoryDb;
 
 const CHEVRON_RIGHT: IconData = iconify::iconify_icon!("lucide:chevron-right");
 
-pub fn router() -> Router {
+pub fn build_router() -> Router {
     topcoat::router::module_router!()
         .discover()
         .assets(AssetBundle::load().unwrap())
@@ -100,7 +100,7 @@ async fn hero() -> Result<impl View> {
             <div class="mt-6.5 flex flex-wrap gap-2.5 max-sm:mt-5.5 max-sm:gap-2">
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Primary, ButtonSize::Large),
+                        build_button_class(ButtonVariant::Primary, ButtonSize::Large),
                         "tracking-normal max-sm:flex-auto max-sm:justify-center",
                     ))
                     href="/works"
@@ -109,7 +109,7 @@ async fn hero() -> Result<impl View> {
                 </a>
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Ghost, ButtonSize::Large),
+                        build_button_class(ButtonVariant::Ghost, ButtonSize::Large),
                         "tracking-normal max-sm:flex-auto max-sm:justify-center",
                     ))
                     href=(href!(about::about))

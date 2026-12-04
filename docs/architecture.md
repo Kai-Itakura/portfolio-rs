@@ -33,8 +33,8 @@ portfolio-rs/
 ├── docs/
 ├── app.css                   # Tailwind の入力（@theme のトークン）
 ├── src/
-│   ├── main.rs               # topcoat::start(app::router())
-│   ├── app.rs                # ルートレイアウト + トップページ + router()（共有の部品を app_context に登録する）
+│   ├── main.rs               # topcoat::start(app::build_router())
+│   ├── app.rs                # ルートレイアウト + トップページ + build_router()（共有の部品を app_context に登録する）
 │   ├── app/                  # ページ。ページごとに依存を解決し、ワークフローを呼んで表示する
 │   │   ├── about.rs
 │   │   ├── works.rs

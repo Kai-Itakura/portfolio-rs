@@ -13,8 +13,9 @@ impl Rule for QueryServiceReturnsRoot {
             return;
         };
         let root = upper_camel_case(&module);
+        let entry_name = format!("get_{module}");
         for entry in public_fns(&file.items) {
-            if entry.sig.ident != module {
+            if entry.sig.ident != entry_name {
                 continue;
             }
             let mentions_root = match &entry.sig.output {
@@ -32,7 +33,7 @@ impl Rule for QueryServiceReturnsRoot {
                 cx.report(
                     entry.sig.ident.span(),
                     "query-service-returns-root",
-                    format!("`{module}` の戻り値に、表示用のルートの型 `{root}` が無い"),
+                    format!("`{entry_name}` の戻り値に、表示用のルートの型 `{root}` が無い"),
                 );
             }
         }
