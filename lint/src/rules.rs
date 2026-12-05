@@ -7,7 +7,7 @@ mod query_service_no_interior_write;
 mod query_service_no_mut_param;
 mod query_service_no_sibling;
 mod query_service_no_workflow;
-mod query_service_only_from_application;
+mod query_service_only_from_page;
 mod query_service_returns_root;
 mod query_service_root_type;
 mod query_service_type_prefix;
@@ -37,7 +37,7 @@ pub fn build_rules() -> Vec<Box<dyn Rule>> {
         Box::new(query_service_no_mut_param::QueryServiceNoMutParam),
         Box::new(query_service_no_sibling::QueryServiceNoSibling),
         Box::new(query_service_no_workflow::QueryServiceNoWorkflow),
-        Box::new(query_service_only_from_application::QueryServiceOnlyFromApplication),
+        Box::new(query_service_only_from_page::QueryServiceOnlyFromPage),
         Box::new(query_service_returns_root::QueryServiceReturnsRoot),
         Box::new(query_service_root_type::QueryServiceRootType),
         Box::new(query_service_type_prefix::QueryServiceTypePrefix),
