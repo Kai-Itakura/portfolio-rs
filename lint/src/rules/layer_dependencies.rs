@@ -5,23 +5,30 @@ use crate::context::Context;
 use crate::layer::{LAYERS, Layer};
 use crate::use_tree::{imports_only_types, refers_to_crate_module};
 
-/// 使う側の層 → 使ってよい層（自分の層は常に使ってよい）
+/// 使う側の層 → 使ってよい層。自分の層も、使ってよいときは書く
 const ALLOWED: &[(Layer, &[Layer])] = &[
     (
         Layer::Page,
         &[
+            Layer::Page,
             Layer::Component,
             Layer::Workflow,
             Layer::QueryService,
             Layer::Infrastructure,
         ],
     ),
-    // ヘッダーがページへのリンク（href!）を張るため
-    (Layer::Component, &[Layer::Page]),
-    (Layer::Workflow, &[Layer::Domain]),
+    // ヘッダーがページへのリンク（href!）を張るため、ページも使ってよい
+    (Layer::Component, &[Layer::Component, Layer::Page]),
+    (Layer::Workflow, &[Layer::Workflow, Layer::Domain]),
+    // 自分の層を書かない：クエリサービスどうしは使わない。組み合わせはページでやる。
+    // `super::` で書かれた兄弟は層の名前が出てこず、この表では見つけられないので、
+    // query-service-no-sibling でも調べる
     (Layer::QueryService, &[Layer::Domain, Layer::Infrastructure]),
-    (Layer::Infrastructure, &[Layer::Domain]),
-    (Layer::Domain, &[]),
+    (
+        Layer::Infrastructure,
+        &[Layer::Infrastructure, Layer::Domain],
+    ),
+    (Layer::Domain, &[Layer::Domain]),
 ];
 
 /// 使う側の層 → 型だけなら使ってよい層
@@ -43,7 +50,7 @@ impl Rule for LayerDependencies {
         let allowed = get_allowed_layers(ALLOWED, from);
         let allowed_types_only = get_allowed_layers(ALLOWED_TYPES_ONLY, from);
         for to in LAYERS.iter().copied() {
-            if to == from || allowed.contains(&to) {
+            if allowed.contains(&to) {
                 continue;
             }
             let module = to.to_module_name();
@@ -77,10 +84,10 @@ fn get_allowed_layers(table: &'static [(Layer, &[Layer])], from: Layer) -> &'sta
 
 fn to_display_list(layers: &[Layer]) -> String {
     if layers.is_empty() {
-        return "自分の層だけ".to_string();
+        return "なし".to_string();
     }
     let names: Vec<&str> = layers.iter().map(|layer| layer.to_display_name()).collect();
-    format!("自分の層と、{}", names.join("・"))
+    names.join("・")
 }
 
 fn to_types_only_note(layers: &[Layer]) -> String {
