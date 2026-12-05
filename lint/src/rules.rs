@@ -26,7 +26,7 @@ pub trait Rule {
     fn check_expr_method_call(&self, _cx: &mut Context<'_>, _expr: &ExprMethodCall) {}
 }
 
-pub fn all() -> Vec<Box<dyn Rule>> {
+pub fn build_rules() -> Vec<Box<dyn Rule>> {
     vec![
         Box::new(application_no_infrastructure::ApplicationNoInfrastructure),
         Box::new(domain_no_mut_self::DomainNoMutSelf),

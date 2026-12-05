@@ -15,7 +15,7 @@ impl Rule for ApplicationNoInfrastructure {
             return;
         };
         if refers_to_crate_module(&item.tree, "infrastructure") {
-            cx.report(
+            cx.report_violation(
                 item.use_token.span,
                 "application-no-infrastructure",
                 "アプリケーション層がインフラを `use` している。必要なものは、ページから関数で受け取る"

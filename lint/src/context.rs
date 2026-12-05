@@ -17,7 +17,7 @@ pub struct Context<'a> {
 }
 
 impl Context<'_> {
-    pub fn report(&mut self, span: Span, rule: &'static str, message: String) {
+    pub fn report_violation(&mut self, span: Span, rule: &'static str, message: String) {
         self.violations.push(Violation {
             path: self.path.to_path_buf(),
             line: span.start().line,

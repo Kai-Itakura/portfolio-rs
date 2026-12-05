@@ -3,7 +3,7 @@ use syn::File;
 
 use super::Rule;
 use crate::context::Context;
-use crate::naming::{public_type_names, upper_camel_case};
+use crate::naming::{get_public_type_names, to_upper_camel_case};
 
 pub struct QueryServiceRootType;
 
@@ -12,13 +12,13 @@ impl Rule for QueryServiceRootType {
         let Some(module) = cx.query_service_module.clone() else {
             return;
         };
-        let root = upper_camel_case(&module);
-        let count = public_type_names(&file.items)
+        let root = to_upper_camel_case(&module);
+        let count = get_public_type_names(&file.items)
             .iter()
             .filter(|name| **name == root.as_str())
             .count();
         if count != 1 {
-            cx.report(
+            cx.report_violation(
                 Span::call_site(),
                 "query-service-root-type",
                 format!(

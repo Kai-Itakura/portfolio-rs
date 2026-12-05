@@ -1,6 +1,6 @@
 use syn::{Item, Visibility};
 
-pub fn upper_camel_case(snake: &str) -> String {
+pub fn to_upper_camel_case(snake: &str) -> String {
     snake
         .split('_')
         .map(|word| {
@@ -17,7 +17,7 @@ pub fn is_public(visibility: &Visibility) -> bool {
     !matches!(visibility, Visibility::Inherited)
 }
 
-pub fn public_type_names(items: &[Item]) -> Vec<&syn::Ident> {
+pub fn get_public_type_names(items: &[Item]) -> Vec<&syn::Ident> {
     items
         .iter()
         .filter_map(|item| match item {
@@ -28,7 +28,7 @@ pub fn public_type_names(items: &[Item]) -> Vec<&syn::Ident> {
         .collect()
 }
 
-pub fn public_fns(items: &[Item]) -> Vec<&syn::ItemFn> {
+pub fn get_public_fns(items: &[Item]) -> Vec<&syn::ItemFn> {
     items
         .iter()
         .filter_map(|item| match item {

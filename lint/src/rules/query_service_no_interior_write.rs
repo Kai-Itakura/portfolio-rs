@@ -14,7 +14,7 @@ impl Rule for QueryServiceNoInteriorWrite {
         }
         let method = expr.method.to_string();
         if WRITE_METHODS.contains(&method.as_str()) {
-            cx.report(
+            cx.report_violation(
                 expr.method.span(),
                 "query-service-no-interior-write",
                 format!(

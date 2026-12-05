@@ -16,7 +16,7 @@ impl Rule for DomainNoTryFrom {
                 .last()
                 .is_some_and(|segment| segment.ident == "TryFrom")
         {
-            cx.report(
+            cx.report_violation(
                 path.span(),
                 "domain-no-try-from",
                 "ドメインで `TryFrom` を実装している。検査する生成関数は `Period::from_dates` のような名前付きの関数にする"

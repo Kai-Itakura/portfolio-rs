@@ -3,7 +3,7 @@ use syn::{File, ReturnType, TypePath};
 
 use super::Rule;
 use crate::context::Context;
-use crate::naming::{public_fns, upper_camel_case};
+use crate::naming::{get_public_fns, to_upper_camel_case};
 
 pub struct QueryServiceReturnsRoot;
 
@@ -12,9 +12,9 @@ impl Rule for QueryServiceReturnsRoot {
         let Some(module) = cx.query_service_module.clone() else {
             return;
         };
-        let root = upper_camel_case(&module);
+        let root = to_upper_camel_case(&module);
         let entry_name = format!("get_{module}");
-        for entry in public_fns(&file.items) {
+        for entry in get_public_fns(&file.items) {
             if entry.sig.ident != entry_name {
                 continue;
             }
@@ -30,7 +30,7 @@ impl Rule for QueryServiceReturnsRoot {
                 }
             };
             if !mentions_root {
-                cx.report(
+                cx.report_violation(
                     entry.sig.ident.span(),
                     "query-service-returns-root",
                     format!("`{entry_name}` の戻り値に、表示用のルートの型 `{root}` が無い"),

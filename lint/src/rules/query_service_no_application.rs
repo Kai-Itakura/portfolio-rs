@@ -15,7 +15,7 @@ impl Rule for QueryServiceNoApplication {
             return;
         };
         if refers_to_crate_module(&item.tree, "application") {
-            cx.report(
+            cx.report_violation(
                 item.use_token.span,
                 "query-service-no-application",
                 "クエリサービスがアプリケーション層を `use` している。依存の向きはアプリケーション層 → クエリサービス"

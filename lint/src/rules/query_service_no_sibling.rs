@@ -15,7 +15,7 @@ impl Rule for QueryServiceNoSibling {
                 continue;
             };
             if refers_to_sibling(&item.tree) {
-                cx.report(
+                cx.report_violation(
                     item.use_token.span,
                     "query-service-no-sibling",
                     "クエリサービスがほかのクエリサービスを `use` している。組み合わせはアプリケーション層でやる"

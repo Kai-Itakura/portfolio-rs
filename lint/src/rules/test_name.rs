@@ -15,7 +15,7 @@ impl Rule for TestName {
         }
         let name = item.sig.ident.to_string();
         if !is_test_name(&name) {
-            cx.report(
+            cx.report_violation(
                 item.sig.ident.span(),
                 "test-name",
                 format!("テスト名 `{name}` が `<関数>_<結果>_when_<条件>` の形になっていない"),

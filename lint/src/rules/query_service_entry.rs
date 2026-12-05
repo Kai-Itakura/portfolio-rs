@@ -3,7 +3,7 @@ use syn::File;
 
 use super::Rule;
 use crate::context::Context;
-use crate::naming::public_fns;
+use crate::naming::get_public_fns;
 
 pub struct QueryServiceEntry;
 
@@ -13,10 +13,10 @@ impl Rule for QueryServiceEntry {
             return;
         };
         let entry_name = format!("get_{module}");
-        let fns = public_fns(&file.items);
+        let fns = get_public_fns(&file.items);
         match fns.as_slice() {
             [entry] if entry.sig.ident == entry_name => {}
-            [entry] => cx.report(
+            [entry] => cx.report_violation(
                 entry.sig.ident.span(),
                 "query-service-entry",
                 format!(
@@ -24,7 +24,7 @@ impl Rule for QueryServiceEntry {
                     entry.sig.ident
                 ),
             ),
-            _ => cx.report(
+            _ => cx.report_violation(
                 Span::call_site(),
                 "query-service-entry",
                 format!(

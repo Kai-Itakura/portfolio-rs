@@ -2,7 +2,7 @@ use syn::File;
 
 use super::Rule;
 use crate::context::Context;
-use crate::naming::{public_type_names, upper_camel_case};
+use crate::naming::{get_public_type_names, to_upper_camel_case};
 
 pub struct QueryServiceTypePrefix;
 
@@ -11,10 +11,10 @@ impl Rule for QueryServiceTypePrefix {
         let Some(module) = cx.query_service_module.clone() else {
             return;
         };
-        let root = upper_camel_case(&module);
-        for name in public_type_names(&file.items) {
+        let root = to_upper_camel_case(&module);
+        for name in get_public_type_names(&file.items) {
             if !name.to_string().starts_with(&root) {
-                cx.report(
+                cx.report_violation(
                     name.span(),
                     "query-service-type-prefix",
                     format!(

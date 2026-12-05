@@ -40,7 +40,7 @@ fn check_signature(cx: &mut Context<'_>, sig: &Signature) {
             }
         };
         if is_mut {
-            cx.report(
+            cx.report_violation(
                 input.span(),
                 "query-service-no-mut-param",
                 format!(

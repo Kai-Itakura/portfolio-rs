@@ -15,7 +15,7 @@ impl Rule for QueryServiceOnlyFromApplication {
             return;
         };
         if refers_to_crate_module(&item.tree, "query_service") {
-            cx.report(
+            cx.report_violation(
                 item.use_token.span,
                 "query-service-only-from-application",
                 "クエリサービスを `use` できるのは、ページ（依存を解決する場所）とアプリケーション層だけ"

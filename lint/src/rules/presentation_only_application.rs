@@ -24,7 +24,7 @@ impl Rule for PresentationOnlyApplication {
         };
         for layer in forbidden {
             if refers_to_crate_module(&item.tree, layer) {
-                cx.report(
+                cx.report_violation(
                     item.use_token.span,
                     "presentation-only-application",
                     format!(

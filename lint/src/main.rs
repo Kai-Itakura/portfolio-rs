@@ -16,11 +16,11 @@ use crate::context::Context;
 use crate::rules::Rule;
 use crate::violation::Violation;
 
-fn rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
+fn collect_rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let path = entry?.path();
         if path.is_dir() {
-            rust_files(&path, files)?;
+            collect_rust_files(&path, files)?;
         } else if path.extension().is_some_and(|extension| extension == "rs") {
             files.push(path);
         }
@@ -28,12 +28,12 @@ fn rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
     Ok(())
 }
 
-fn in_module(relative: &Path, module: &str) -> bool {
+fn is_in_module(relative: &Path, module: &str) -> bool {
     relative.starts_with(Path::new("src").join(module))
         || relative == Path::new("src").join(format!("{module}.rs"))
 }
 
-fn query_service_module(relative: &Path) -> Option<String> {
+fn get_query_service_module(relative: &Path) -> Option<String> {
     if !relative.starts_with("src/query_service") || relative == Path::new("src/query_service.rs") {
         return None;
     }
@@ -52,11 +52,11 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
         in_domain: relative.starts_with("src/domain") || relative == Path::new("src/domain.rs"),
         in_query_service: relative.starts_with("src/query_service")
             || relative == Path::new("src/query_service.rs"),
-        query_service_module: query_service_module(relative),
-        in_application: in_module(relative, "application"),
-        in_page: in_module(relative, "app"),
-        in_infrastructure: in_module(relative, "infrastructure"),
-        in_presentation: in_module(relative, "app") || in_module(relative, "components"),
+        query_service_module: get_query_service_module(relative),
+        in_application: is_in_module(relative, "application"),
+        in_page: is_in_module(relative, "app"),
+        in_infrastructure: is_in_module(relative, "infrastructure"),
+        in_presentation: is_in_module(relative, "app") || is_in_module(relative, "components"),
         violations: Vec::new(),
     };
     let mut checker = Checker::new(rules, cx);
@@ -69,13 +69,13 @@ fn main() -> ExitCode {
         .parent()
         .expect("lint クレートはリポジトリの直下にある");
     let mut files = Vec::new();
-    if let Err(error) = rust_files(&root.join("src"), &mut files) {
+    if let Err(error) = collect_rust_files(&root.join("src"), &mut files) {
         eprintln!("src/ を読めない: {error}");
         return ExitCode::FAILURE;
     }
     files.sort();
 
-    let rules = rules::all();
+    let rules = rules::build_rules();
     let mut violations = Vec::new();
     for path in &files {
         match check_file(&rules, root, path) {

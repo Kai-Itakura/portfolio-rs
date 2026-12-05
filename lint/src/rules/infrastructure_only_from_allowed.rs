@@ -15,7 +15,7 @@ impl Rule for InfrastructureOnlyFromAllowed {
             return;
         };
         if refers_to_crate_module(&item.tree, "infrastructure") {
-            cx.report(
+            cx.report_violation(
                 item.use_token.span,
                 "infrastructure-only-from-allowed",
                 "インフラを `use` できるのは、ページ（依存を解決する場所）・クエリサービス・インフラ自身だけ"
