@@ -8,7 +8,7 @@ pub struct QueryServiceOnlyFromPage;
 
 impl Rule for QueryServiceOnlyFromPage {
     fn check_item(&self, cx: &mut Context<'_>, item: &Item) {
-        if cx.in_page || cx.in_query_service {
+        if cx.in_page {
             return;
         }
         let Item::Use(item) = item else {
