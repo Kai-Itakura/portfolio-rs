@@ -8,7 +8,7 @@ pub struct Context<'a> {
     pub path: &'a Path,
     pub in_domain: bool,
     pub in_query_service: bool,
-    pub in_application: bool,
+    pub in_workflow: bool,
     pub in_page: bool,
     pub in_infrastructure: bool,
     pub in_presentation: bool,

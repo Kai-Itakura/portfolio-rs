@@ -35,13 +35,13 @@ portfolio-rs/
 ├── src/
 │   ├── main.rs               # topcoat::start(app::build_router())
 │   ├── app.rs                # ルートレイアウト + トップページ + build_router()（共有の部品を app_context に登録する）
-│   ├── app/                  # ページ。ページごとに依存を解決し、ワークフローを呼んで表示する
+│   ├── app/                  # ページ。ページごとに依存を解決する。読み込みはクエリサービスを直接呼び、書き込みはワークフローを呼ぶ
 │   │   ├── about.rs
 │   │   ├── works.rs
 │   │   └── works/
 │   │       └── slug.rs
 │   ├── components/           # 共通コンポーネント
-│   ├── application/          # アプリケーション層。ユースケースごとに、受け取った関数を組み合わせる
+│   ├── workflow/             # ワークフロー（書き込み）。コマンドを検証し、ドメインの関数を呼んで結果を返す。I/O はしない
 │   ├── query_service/        # クエリサービス。DB から読んで表示用の型を作る（1 ファイル = 1 つの表示用の型）
 │   ├── domain/               # 案件・技術などのドメインの型（docs/domain-model.md）
 │   └── infrastructure/       # インメモリ DB と、v1 のデータの読み込み

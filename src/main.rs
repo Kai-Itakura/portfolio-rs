@@ -1,10 +1,10 @@
 mod app;
-mod application;
 mod components;
 mod domain;
 mod infrastructure;
 mod query_service;
 mod site;
+mod workflow;
 
 #[tokio::main]
 async fn main() {

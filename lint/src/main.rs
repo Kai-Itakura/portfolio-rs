@@ -53,7 +53,7 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
         in_query_service: relative.starts_with("src/query_service")
             || relative == Path::new("src/query_service.rs"),
         query_service_module: get_query_service_module(relative),
-        in_application: is_in_module(relative, "application"),
+        in_workflow: is_in_module(relative, "workflow"),
         in_page: is_in_module(relative, "app"),
         in_infrastructure: is_in_module(relative, "infrastructure"),
         in_presentation: is_in_module(relative, "app") || is_in_module(relative, "components"),

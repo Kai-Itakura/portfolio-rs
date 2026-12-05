@@ -4,21 +4,21 @@ use super::Rule;
 use crate::context::Context;
 use crate::use_tree::refers_to_crate_module;
 
-pub struct QueryServiceNoApplication;
+pub struct WorkflowNoInfrastructure;
 
-impl Rule for QueryServiceNoApplication {
+impl Rule for WorkflowNoInfrastructure {
     fn check_item(&self, cx: &mut Context<'_>, item: &Item) {
-        if !cx.in_query_service {
+        if !cx.in_workflow {
             return;
         }
         let Item::Use(item) = item else {
             return;
         };
-        if refers_to_crate_module(&item.tree, "application") {
+        if refers_to_crate_module(&item.tree, "infrastructure") {
             cx.report_violation(
                 item.use_token.span,
-                "query-service-no-application",
-                "クエリサービスがアプリケーション層を `use` している。依存の向きはアプリケーション層 → クエリサービス"
+                "workflow-no-infrastructure",
+                "ワークフローがインフラを `use` している。必要なものは、ページから値か関数で受け取る"
                     .to_string(),
             );
         }

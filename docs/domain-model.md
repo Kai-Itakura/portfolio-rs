@@ -269,7 +269,8 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
 
 ドメインの外の `src/query_service/` に置く。DB（v1 はインメモリ DB）から読み、表示用の型を返す。
 状態は変えず、結果は保存しない。DB を受け取り、表示用の型をそのまま返す。
-アプリケーション層には、ページがクロージャで DB を渡しておいた関数（`|| get_timeline(db)`）を渡す（部分適用）。
+ページから直接呼ぶ。ワークフローは通さない（ワークフローは書き込みだけを扱う）。
+1 つのページで複数のクエリサービスを使うときも、組み合わせはページでやる。
 
 ```
 getStackPanel : InMemoryDb -> StackPanel
