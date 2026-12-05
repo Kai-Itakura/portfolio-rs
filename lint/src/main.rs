@@ -1,5 +1,6 @@
 mod checker;
 mod context;
+mod layer;
 mod naming;
 mod rules;
 mod use_tree;
@@ -13,6 +14,7 @@ use syn::visit::Visit;
 
 use crate::checker::Checker;
 use crate::context::Context;
+use crate::layer::{Layer, get_layer};
 use crate::rules::Rule;
 use crate::violation::Violation;
 
@@ -26,11 +28,6 @@ fn collect_rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<(
         }
     }
     Ok(())
-}
-
-fn is_in_module(relative: &Path, module: &str) -> bool {
-    relative.starts_with(Path::new("src").join(module))
-        || relative == Path::new("src").join(format!("{module}.rs"))
 }
 
 fn get_query_service_module(relative: &Path) -> Option<String> {
@@ -47,16 +44,13 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
         fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let file = syn::parse_file(&source).map_err(|error| format!("{}: {error}", path.display()))?;
     let relative = path.strip_prefix(root).unwrap_or(path);
+    let layer = get_layer(relative);
     let cx = Context {
         path: relative,
-        in_domain: relative.starts_with("src/domain") || relative == Path::new("src/domain.rs"),
-        in_query_service: relative.starts_with("src/query_service")
-            || relative == Path::new("src/query_service.rs"),
+        in_domain: layer == Some(Layer::Domain),
+        in_query_service: layer == Some(Layer::QueryService),
         query_service_module: get_query_service_module(relative),
-        in_workflow: is_in_module(relative, "workflow"),
-        in_page: is_in_module(relative, "app"),
-        in_infrastructure: is_in_module(relative, "infrastructure"),
-        in_presentation: is_in_module(relative, "app") || is_in_module(relative, "components"),
+        layer,
         violations: Vec::new(),
     };
     let mut checker = Checker::new(rules, cx);

@@ -2,16 +2,14 @@ use std::path::Path;
 
 use proc_macro2::Span;
 
+use crate::layer::Layer;
 use crate::violation::Violation;
 
 pub struct Context<'a> {
     pub path: &'a Path,
     pub in_domain: bool,
     pub in_query_service: bool,
-    pub in_workflow: bool,
-    pub in_page: bool,
-    pub in_infrastructure: bool,
-    pub in_presentation: bool,
+    pub layer: Option<Layer>,
     pub query_service_module: Option<String>,
     pub violations: Vec<Violation>,
 }
