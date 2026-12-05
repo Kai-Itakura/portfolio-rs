@@ -1,7 +1,7 @@
 mod domain_no_mut_self;
 mod domain_no_try_from;
 mod infrastructure_only_from_allowed;
-mod presentation_only_application;
+mod presentation_no_lower_layers;
 mod query_service_entry;
 mod query_service_no_interior_write;
 mod query_service_no_mut_param;
@@ -31,7 +31,7 @@ pub fn build_rules() -> Vec<Box<dyn Rule>> {
         Box::new(domain_no_mut_self::DomainNoMutSelf),
         Box::new(domain_no_try_from::DomainNoTryFrom),
         Box::new(infrastructure_only_from_allowed::InfrastructureOnlyFromAllowed),
-        Box::new(presentation_only_application::PresentationOnlyApplication),
+        Box::new(presentation_no_lower_layers::PresentationNoLowerLayers),
         Box::new(query_service_entry::QueryServiceEntry),
         Box::new(query_service_no_interior_write::QueryServiceNoInteriorWrite),
         Box::new(query_service_no_mut_param::QueryServiceNoMutParam),
