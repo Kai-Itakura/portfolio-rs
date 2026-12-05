@@ -22,23 +22,21 @@ pub struct TimelineItem {
     pub technologies: Vec<String>,
 }
 
-pub fn get_timeline(db: &InMemoryDb) -> impl Fn() -> Timeline {
-    || {
-        let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
-        let mut items: Vec<TimelineItem> = projects
-            .values()
-            .filter_map(|project| match project {
-                AnyProject::Professional(project) => to_timeline_item(project, &db.technologies),
-                AnyProject::Personal(project) => to_timeline_item(project, &db.technologies),
-            })
-            .collect();
-        items.sort_by(|a, b| {
-            b.start
-                .cmp(&a.start)
-                .then_with(|| to_end_sort_key(b.end).cmp(&to_end_sort_key(a.end)))
-        });
-        Timeline { items }
-    }
+pub fn get_timeline(db: &InMemoryDb) -> Timeline {
+    let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
+    let mut items: Vec<TimelineItem> = projects
+        .values()
+        .filter_map(|project| match project {
+            AnyProject::Professional(project) => to_timeline_item(project, &db.technologies),
+            AnyProject::Personal(project) => to_timeline_item(project, &db.technologies),
+        })
+        .collect();
+    items.sort_by(|a, b| {
+        b.start
+            .cmp(&a.start)
+            .then_with(|| to_end_sort_key(b.end).cmp(&to_end_sort_key(a.end)))
+    });
+    Timeline { items }
 }
 
 fn to_timeline_item<K: ProjectKind>(
@@ -172,9 +170,8 @@ mod tests {
             )],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         let [item] = result.items.as_slice() else {
             panic!("expected one item");
@@ -204,9 +201,8 @@ mod tests {
             ],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert!(result.items.is_empty());
     }
@@ -222,9 +218,8 @@ mod tests {
             )],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(result.items[0].end, None);
     }
@@ -240,9 +235,8 @@ mod tests {
             Personal { work: None },
         ));
         let db = build_db(vec![personal], vec![]);
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(get_titles(&result), ["案件1"]);
     }
@@ -258,9 +252,8 @@ mod tests {
             Personal { work: None },
         ));
         let db = build_db(vec![personal], vec![]);
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert!(result.items.is_empty());
     }
@@ -290,9 +283,8 @@ mod tests {
             ],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(get_titles(&result), ["案件2", "案件3", "案件1"]);
     }
@@ -316,9 +308,8 @@ mod tests {
             ],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(get_titles(&result), ["案件2", "案件1"]);
     }
@@ -342,9 +333,8 @@ mod tests {
             ],
             vec![],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(get_titles(&result), ["案件2", "案件1"]);
     }
@@ -367,9 +357,8 @@ mod tests {
                 build_technology(12, "React"),
             ],
         );
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(result.items[0].technologies, ["Go", "React", "TypeScript"]);
     }
@@ -385,9 +374,8 @@ mod tests {
             Professional,
         ));
         let db = build_db(vec![with_stack], vec![build_technology(10, "Go")]);
-        let query = get_timeline(&db);
 
-        let result = query();
+        let result = get_timeline(&db);
 
         assert_eq!(result.items[0].technologies, ["Go"]);
     }

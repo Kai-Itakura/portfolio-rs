@@ -24,5 +24,5 @@ pub async fn about() -> Result<impl View> {
 
 fn get_about_from_context(cx: &Cx) -> About {
     let db = app_context::<InMemoryDb>(cx);
-    get_about(get_timeline(db), get_stack_panel(db))
+    get_about(|| get_timeline(db), || get_stack_panel(db))
 }

@@ -37,70 +37,68 @@ struct Usage {
     first_used: YearMonth,
 }
 
-pub fn get_stack_panel(db: &InMemoryDb) -> impl Fn() -> StackPanel {
-    || {
-        let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
-        let mut usages: HashMap<TechnologyId, Usage> = HashMap::new();
-        for project in projects.values() {
-            let (publication, period, tech_stack) = match project {
-                AnyProject::Professional(project) => {
-                    (project.publication, &project.period, &project.tech_stack)
-                }
-                AnyProject::Personal(project) => {
-                    (project.publication, &project.period, &project.tech_stack)
-                }
-            };
-            if publication != Publication::Published {
-                continue;
+pub fn get_stack_panel(db: &InMemoryDb) -> StackPanel {
+    let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
+    let mut usages: HashMap<TechnologyId, Usage> = HashMap::new();
+    for project in projects.values() {
+        let (publication, period, tech_stack) = match project {
+            AnyProject::Professional(project) => {
+                (project.publication, &project.period, &project.tech_stack)
             }
-            let (start, last) = match *period {
-                Period::Past { start, end } => (start, (false, end)),
-                Period::Ongoing { start } => (start, (true, start)),
-            };
-            for id in tech_stack {
-                let usage = usages.entry(*id).or_insert(Usage {
-                    count: 0,
-                    last_used: last,
-                    first_used: start,
-                });
-                usage.count += 1;
-                usage.last_used = usage.last_used.max(last);
-                usage.first_used = usage.first_used.min(start);
+            AnyProject::Personal(project) => {
+                (project.publication, &project.period, &project.tech_stack)
             }
+        };
+        if publication != Publication::Published {
+            continue;
         }
-        let categories = CATEGORIES
-            .iter()
-            .map(|category| {
-                let mut ranked: Vec<(&str, &Usage)> = usages
-                    .iter()
-                    .filter_map(|(id, usage)| {
-                        db.technologies
-                            .get(id)
-                            .filter(|technology| technology.category == *category)
-                            .map(|technology| (technology.name.as_str(), usage))
-                    })
-                    .collect();
-                ranked.sort_by(|(a_name, a), (b_name, b)| {
-                    b.count
-                        .cmp(&a.count)
-                        .then_with(|| b.last_used.cmp(&a.last_used))
-                        .then_with(|| b.first_used.cmp(&a.first_used))
-                        .then_with(|| a_name.cmp(b_name))
-                });
-                StackPanelCategory {
-                    category: *category,
-                    rows: ranked
-                        .into_iter()
-                        .map(|(name, usage)| StackPanelRow {
-                            name: name.to_string(),
-                            count: usage.count,
-                        })
-                        .collect(),
-                }
-            })
-            .collect();
-        StackPanel { categories }
+        let (start, last) = match *period {
+            Period::Past { start, end } => (start, (false, end)),
+            Period::Ongoing { start } => (start, (true, start)),
+        };
+        for id in tech_stack {
+            let usage = usages.entry(*id).or_insert(Usage {
+                count: 0,
+                last_used: last,
+                first_used: start,
+            });
+            usage.count += 1;
+            usage.last_used = usage.last_used.max(last);
+            usage.first_used = usage.first_used.min(start);
+        }
     }
+    let categories = CATEGORIES
+        .iter()
+        .map(|category| {
+            let mut ranked: Vec<(&str, &Usage)> = usages
+                .iter()
+                .filter_map(|(id, usage)| {
+                    db.technologies
+                        .get(id)
+                        .filter(|technology| technology.category == *category)
+                        .map(|technology| (technology.name.as_str(), usage))
+                })
+                .collect();
+            ranked.sort_by(|(a_name, a), (b_name, b)| {
+                b.count
+                    .cmp(&a.count)
+                    .then_with(|| b.last_used.cmp(&a.last_used))
+                    .then_with(|| b.first_used.cmp(&a.first_used))
+                    .then_with(|| a_name.cmp(b_name))
+            });
+            StackPanelCategory {
+                category: *category,
+                rows: ranked
+                    .into_iter()
+                    .map(|(name, usage)| StackPanelRow {
+                        name: name.to_string(),
+                        count: usage.count,
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    StackPanel { categories }
 }
 
 #[cfg(test)]
@@ -193,9 +191,8 @@ mod tests {
     #[test]
     fn get_stack_panel_lists_five_categories_in_order_when_no_projects() {
         let db = build_db(vec![], vec![]);
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         let categories: Vec<Category> = result
             .categories
@@ -226,9 +223,8 @@ mod tests {
             ],
             vec![build_technology(10, "TypeScript", Category::Language)],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 2)]);
     }
@@ -257,9 +253,8 @@ mod tests {
                 build_technology(11, "Go", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
     }
@@ -279,9 +274,8 @@ mod tests {
                 build_technology(11, "MySQL", Category::Database),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
         assert_eq!(get_rows(&result, Category::Database), [("MySQL", 1)]);
@@ -311,9 +305,8 @@ mod tests {
                 build_technology(11, "TypeScript", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(
             get_rows(&result, Category::Language),
@@ -353,9 +346,8 @@ mod tests {
                 build_technology(12, "C", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(
             get_rows(&result, Category::Language),
@@ -401,9 +393,8 @@ mod tests {
                 build_technology(11, "B", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("A", 2), ("B", 2)]);
     }
@@ -432,9 +423,8 @@ mod tests {
                 build_technology(11, "B", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("B", 1), ("A", 1)]);
     }
@@ -454,9 +444,8 @@ mod tests {
                 build_technology(11, "Go", Category::Language),
             ],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(
             get_rows(&result, Category::Language),
@@ -479,9 +468,8 @@ mod tests {
             vec![personal],
             vec![build_technology(10, "Rust", Category::Language)],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("Rust", 1)]);
     }
@@ -498,9 +486,8 @@ mod tests {
             )],
             vec![build_technology(10, "Go", Category::Language)],
         );
-        let query = get_stack_panel(&db);
 
-        let result = query();
+        let result = get_stack_panel(&db);
 
         assert_eq!(get_rows(&result, Category::Language), [("Go", 1)]);
     }

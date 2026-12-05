@@ -268,11 +268,12 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
 ### 表示のための計算（クエリサービス）
 
 ドメインの外の `src/query_service/` に置く。DB（v1 はインメモリ DB）から読み、表示用の型を返す。
-状態は変えず、結果は保存しない。依存（DB）を先に受け取り、引数なしで呼べる関数を返す（カリー化）。
+状態は変えず、結果は保存しない。DB を受け取り、表示用の型をそのまま返す。
+アプリケーション層には、ページがクロージャで DB を渡しておいた関数（`|| get_timeline(db)`）を渡す（部分適用）。
 
 ```
-getStackPanel : InMemoryDb -> (unit -> StackPanel)
-getTimeline   : InMemoryDb -> (unit -> Timeline)
+getStackPanel : InMemoryDb -> StackPanel
+getTimeline   : InMemoryDb -> Timeline
 ```
 
 - どちらも公開している案件だけを対象にする。作品も、持ち主の個人開発が公開しているときだけ見せる
