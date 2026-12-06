@@ -19,6 +19,8 @@ pub struct TimelineItem {
     pub description: String,
     pub start: YearMonth,
     pub end: Option<YearMonth>,
+    /// 開始月と終了月を両方含めて数えた長さ。継続中は `None`
+    pub length_in_months: Option<i32>,
     pub technologies: Vec<String>,
 }
 
@@ -62,8 +64,15 @@ fn to_timeline_item<K: ProjectKind>(
         description: project.description.clone(),
         start,
         end,
+        length_in_months: end.map(|end| to_length_in_months(start, end)),
         technologies: names,
     })
+}
+
+fn to_length_in_months(start: YearMonth, end: YearMonth) -> i32 {
+    let months =
+        |year_month: YearMonth| year_month.year * 12 + year_month.month.number_from_month() as i32;
+    months(end) - months(start) + 1
 }
 
 fn to_end_sort_key(end: Option<YearMonth>) -> (bool, Option<YearMonth>) {
@@ -378,5 +387,65 @@ mod tests {
         let result = get_timeline(&db);
 
         assert_eq!(result.items[0].technologies, ["Go"]);
+    }
+
+    #[test]
+    fn get_timeline_counts_both_end_months_when_period_is_within_a_year() {
+        let db = build_db(
+            vec![build_professional(
+                1,
+                build_year_month(2025, Month::March),
+                Some(build_year_month(2025, Month::September)),
+                Publication::Published,
+            )],
+            vec![],
+        );
+
+        let result = get_timeline(&db);
+
+        let [item] = result.items.as_slice() else {
+            panic!("expected one item");
+        };
+        assert_eq!(item.length_in_months, Some(7));
+    }
+
+    #[test]
+    fn get_timeline_counts_months_across_years_when_period_spans_years() {
+        let db = build_db(
+            vec![build_professional(
+                1,
+                build_year_month(2023, Month::November),
+                Some(build_year_month(2025, Month::February)),
+                Publication::Published,
+            )],
+            vec![],
+        );
+
+        let result = get_timeline(&db);
+
+        let [item] = result.items.as_slice() else {
+            panic!("expected one item");
+        };
+        assert_eq!(item.length_in_months, Some(16));
+    }
+
+    #[test]
+    fn get_timeline_returns_no_length_when_ongoing() {
+        let db = build_db(
+            vec![build_professional(
+                1,
+                build_year_month(2026, Month::July),
+                None,
+                Publication::Published,
+            )],
+            vec![],
+        );
+
+        let result = get_timeline(&db);
+
+        let [item] = result.items.as_slice() else {
+            panic!("expected one item");
+        };
+        assert_eq!(item.length_in_months, None);
     }
 }

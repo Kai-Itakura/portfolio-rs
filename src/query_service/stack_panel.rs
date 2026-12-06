@@ -11,17 +11,23 @@ use crate::infrastructure::in_memory_db::InMemoryDb;
 
 pub struct StackPanel {
     pub categories: Vec<StackPanelCategory>,
+    /// ゲージのマスの数。全カテゴリで共通
+    pub gauge_size: usize,
 }
 
 pub struct StackPanelCategory {
-    pub category: Category,
+    pub name: &'static str,
     pub rows: Vec<StackPanelRow>,
 }
 
 pub struct StackPanelRow {
     pub name: String,
     pub count: usize,
+    /// 点けるマスの数。全カテゴリで最も多い件数を `gauge_size` マスとし、切り上げる
+    pub gauge: usize,
 }
+
+const GAUGE_SIZE: usize = 7;
 
 const CATEGORIES: [Category; 5] = [
     Category::Language,
@@ -67,6 +73,12 @@ pub fn get_stack_panel(db: &InMemoryDb) -> StackPanel {
             usage.first_used = usage.first_used.min(start);
         }
     }
+    let max_count = usages
+        .iter()
+        .filter(|(id, _)| db.technologies.contains_key(id))
+        .map(|(_, usage)| usage.count)
+        .max()
+        .unwrap_or(0);
     let categories = CATEGORIES
         .iter()
         .map(|category| {
@@ -87,18 +99,37 @@ pub fn get_stack_panel(db: &InMemoryDb) -> StackPanel {
                     .then_with(|| a_name.cmp(b_name))
             });
             StackPanelCategory {
-                category: *category,
+                name: to_category_name(*category),
                 rows: ranked
                     .into_iter()
                     .map(|(name, usage)| StackPanelRow {
                         name: name.to_string(),
                         count: usage.count,
+                        gauge: to_gauge(usage.count, max_count),
                     })
                     .collect(),
             }
         })
         .collect();
-    StackPanel { categories }
+    StackPanel {
+        categories,
+        gauge_size: GAUGE_SIZE,
+    }
+}
+
+fn to_category_name(category: Category) -> &'static str {
+    match category {
+        Category::Language => "言語",
+        Category::Framework => "ライブラリ・フレームワーク",
+        Category::Database => "DB",
+        Category::Infrastructure => "インフラ・開発ツール",
+        Category::BusinessTool => "業務ツール",
+    }
+}
+
+/// 行がある技術だけに呼ぶので、`max_count` は 1 以上
+fn to_gauge(count: usize, max_count: usize) -> usize {
+    (count * GAUGE_SIZE).div_ceil(max_count)
 }
 
 #[cfg(test)]
@@ -173,16 +204,31 @@ mod tests {
         }
     }
 
-    fn get_rows(panel: &StackPanel, category: Category) -> Vec<(&str, usize)> {
+    fn get_rows<'a>(panel: &'a StackPanel, category: &str) -> Vec<(&'a str, usize)> {
         panel
             .categories
             .iter()
-            .find(|group| group.category == category)
+            .find(|group| group.name == category)
             .map(|group| {
                 group
                     .rows
                     .iter()
                     .map(|row| (row.name.as_str(), row.count))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn get_gauges<'a>(panel: &'a StackPanel, category: &str) -> Vec<(&'a str, usize)> {
+        panel
+            .categories
+            .iter()
+            .find(|group| group.name == category)
+            .map(|group| {
+                group
+                    .rows
+                    .iter()
+                    .map(|row| (row.name.as_str(), row.gauge))
                     .collect()
             })
             .unwrap_or_default()
@@ -194,12 +240,17 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        let categories: Vec<Category> = result
-            .categories
-            .iter()
-            .map(|group| group.category)
-            .collect();
-        assert_eq!(categories, CATEGORIES);
+        let categories: Vec<&str> = result.categories.iter().map(|group| group.name).collect();
+        assert_eq!(
+            categories,
+            [
+                "言語",
+                "ライブラリ・フレームワーク",
+                "DB",
+                "インフラ・開発ツール",
+                "業務ツール"
+            ]
+        );
     }
 
     #[test]
@@ -226,7 +277,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 2)]);
+        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 2)]);
     }
 
     #[test]
@@ -256,7 +307,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
+        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 1)]);
     }
 
     #[test]
@@ -277,8 +328,8 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("TypeScript", 1)]);
-        assert_eq!(get_rows(&result, Category::Database), [("MySQL", 1)]);
+        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 1)]);
+        assert_eq!(get_rows(&result, "DB"), [("MySQL", 1)]);
     }
 
     #[test]
@@ -308,10 +359,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(
-            get_rows(&result, Category::Language),
-            [("TypeScript", 2), ("Go", 1)]
-        );
+        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 2), ("Go", 1)]);
     }
 
     #[test]
@@ -349,10 +397,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(
-            get_rows(&result, Category::Language),
-            [("C", 1), ("B", 1), ("A", 1)]
-        );
+        assert_eq!(get_rows(&result, "言語"), [("C", 1), ("B", 1), ("A", 1)]);
     }
 
     #[test]
@@ -396,7 +441,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("A", 2), ("B", 2)]);
+        assert_eq!(get_rows(&result, "言語"), [("A", 2), ("B", 2)]);
     }
 
     #[test]
@@ -426,7 +471,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("B", 1), ("A", 1)]);
+        assert_eq!(get_rows(&result, "言語"), [("B", 1), ("A", 1)]);
     }
 
     #[test]
@@ -447,10 +492,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(
-            get_rows(&result, Category::Language),
-            [("Go", 1), ("TypeScript", 1)]
-        );
+        assert_eq!(get_rows(&result, "言語"), [("Go", 1), ("TypeScript", 1)]);
     }
 
     #[test]
@@ -471,7 +513,7 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("Rust", 1)]);
+        assert_eq!(get_rows(&result, "言語"), [("Rust", 1)]);
     }
 
     #[test]
@@ -489,6 +531,72 @@ mod tests {
 
         let result = get_stack_panel(&db);
 
-        assert_eq!(get_rows(&result, Category::Language), [("Go", 1)]);
+        assert_eq!(get_rows(&result, "言語"), [("Go", 1)]);
+    }
+
+    #[test]
+    fn get_stack_panel_rounds_up_gauge_when_count_is_below_max() {
+        let db = build_db(
+            vec![
+                build_professional(
+                    1,
+                    build_year_month(2025, Month::January),
+                    None,
+                    Publication::Published,
+                    &[10, 11],
+                ),
+                build_professional(
+                    2,
+                    build_year_month(2025, Month::February),
+                    None,
+                    Publication::Published,
+                    &[10],
+                ),
+                build_professional(
+                    3,
+                    build_year_month(2025, Month::March),
+                    None,
+                    Publication::Published,
+                    &[10],
+                ),
+            ],
+            vec![
+                build_technology(10, "TypeScript", Category::Language),
+                build_technology(11, "MySQL", Category::Database),
+            ],
+        );
+
+        let result = get_stack_panel(&db);
+
+        assert_eq!(result.gauge_size, 7);
+        assert_eq!(get_gauges(&result, "言語"), [("TypeScript", 7)]);
+        assert_eq!(get_gauges(&result, "DB"), [("MySQL", 3)]);
+    }
+
+    #[test]
+    fn get_stack_panel_ignores_unregistered_technology_when_finding_max_count() {
+        let db = build_db(
+            vec![
+                build_professional(
+                    1,
+                    build_year_month(2025, Month::January),
+                    None,
+                    Publication::Published,
+                    &[10, 99],
+                ),
+                build_professional(
+                    2,
+                    build_year_month(2025, Month::February),
+                    None,
+                    Publication::Published,
+                    &[99],
+                ),
+            ],
+            vec![build_technology(10, "TypeScript", Category::Language)],
+        );
+
+        let result = get_stack_panel(&db);
+
+        assert_eq!(get_gauges(&result, "言語"), [("TypeScript", 7)]);
     }
 }
