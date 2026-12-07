@@ -235,6 +235,30 @@ mod tests {
     }
 
     #[test]
+    fn categories_lists_every_category_in_display_order_when_compared_with_all_variants() {
+        let expected = [
+            Category::Language,
+            Category::Framework,
+            Category::Database,
+            Category::Infrastructure,
+            Category::BusinessTool,
+        ];
+        // `match` は全バリアントを書かないとコンパイルできないので、`Category` に
+        // バリアントを足すとここで止まる。足したバリアントは `expected` と `CATEGORIES` にも入れること
+        for category in expected {
+            match category {
+                Category::Language
+                | Category::Framework
+                | Category::Database
+                | Category::Infrastructure
+                | Category::BusinessTool => {}
+            }
+        }
+
+        assert_eq!(CATEGORIES, expected);
+    }
+
+    #[test]
     fn get_stack_panel_lists_five_categories_in_order_when_no_projects() {
         let db = build_db(vec![], vec![]);
 
