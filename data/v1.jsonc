@@ -12,6 +12,7 @@
     { "id": "01M836R4V206PT48JHENJAB4WA", "name": "Node.js", "category": "Language" },
     { "id": "01M836R4V3EKXD1NPBPMDWZBMD", "name": "Tailwind CSS", "category": "Framework" },
     { "id": "01M836R4V884EG65QG2VDPXN3C", "name": "MySQL", "category": "Database" },
+    { "id": "01M836R4S2Q6BD7CJ14S4NYVT2", "name": "PostgreSQL", "category": "Database" },
     { "id": "01M836R4V9K7W0YN7J1XQBB7GE", "name": "Docker", "category": "Infrastructure" },
     { "id": "01M836R4VAD8VETE8HQTBZQNTH", "name": "Kubernetes", "category": "Infrastructure" },
     { "id": "01M836R4VBPYENG5JD07KNE6HG", "name": "AWS", "category": "Infrastructure" },
@@ -33,6 +34,7 @@
         "01M836R4TQ4XR9MBBFT2CQRM1S", // TypeScript
         "01M836R4TZ5VE1VFQAC2BGRFCS", // React
         "01M836R4V0DXB1VD18H5445QHK", // React Router v7
+        "01M836R4S2Q6BD7CJ14S4NYVT2", // PostgreSQL
         "01M836R4V9K7W0YN7J1XQBB7GE", // Docker
         "01M836R4VAD8VETE8HQTBZQNTH", // Kubernetes
         "01M836R4VBPYENG5JD07KNE6HG", // AWS

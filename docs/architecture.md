@@ -194,7 +194,7 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 | 4 | 23/11〜25/02 | デジタル教科書 新機能開発 | TypeScript, Node.js |
 | 5 | 25/03〜25/09 | toB EC リプレイス | TypeScript, Node.js, Tailwind CSS, AWS, Docker, MySQL |
 | 6 | 25/08〜25/09 | 自社サイトリプレイス | TypeScript, Sass, React, React Router v7, Docker |
-| 7 | 26/01〜26/06 | 工場生産管理システム | Go, TypeScript, React, React Router v7, Docker, Kubernetes, AWS, GitHub Actions |
+| 7 | 26/01〜現在 | 工場生産管理システム | Go, TypeScript, React, React Router v7, PostgreSQL, Docker, Kubernetes, AWS, GitHub Actions |
 | x | 期間なし | 個人開発 | TypeScript, Go, React, Next.js, NestJS, Docker, Prisma, AWS, SQL, PostgreSQL |
 | 9 | 26/07〜現在 | このサイト | Rust, Topcoat, Tailwind CSS |
 
@@ -227,7 +227,7 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 | --- | --- |
 | 言語 | **TypeScript 7 → Go 2 → Node.js 2 → JavaScript 2** → Rust 1 → SQL 1 |
 | ライブラリ・フレームワーク | **React 4 → Next.js 3 → Tailwind CSS 2 → React Router v7 2** → Topcoat 1 → NestJS 1 → Prisma 1 |
-| DB | **MySQL 1 → PostgreSQL 1** |
+| DB | **PostgreSQL 2 → MySQL 1** |
 | インフラ・開発ツール | **Docker 4 → AWS 4 → GitHub Actions 2 → Kubernetes 1** |
 | 業務ツール | （v1 は空。API と連携してから出る） |
 
