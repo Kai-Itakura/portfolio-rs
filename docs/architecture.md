@@ -155,13 +155,13 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 
 | カテゴリ | パネル | 今のデータで入るもの |
 | --- | --- | --- |
-| 言語 | 表示する | TypeScript, Sass, Go, Node.js, CSS, HTML, JavaScript, Rust, SQL |
+| 言語 | 表示する | TypeScript, Go, Node.js, JavaScript, Rust, SQL |
 | ライブラリ・フレームワーク | 表示する | React, Next.js, Tailwind CSS, React Router v7, Topcoat, NestJS, Prisma |
 | DB | 表示する | MySQL, PostgreSQL |
 | インフラ・開発ツール | 表示する | Docker, AWS, GitHub Actions, Kubernetes |
 | 業務ツール | 表示する | （v1 は空。別システムの API から届く） |
 
-分類で迷ったものの扱い: HTML / CSS / Sass / SQL / Node.js は言語、Tailwind CSS と Prisma は
+分類で迷ったものの扱い: SQL / Node.js は言語、Tailwind CSS と Prisma は
 ライブラリ・フレームワーク。別システムに出した指示ではカテゴリ名が「フレームワーク」なので、
 連携するときに名前をそろえる。
 
@@ -170,8 +170,9 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 - **数えるもの**：上の 5 カテゴリに入るもの
 - **数えないもの**：デザインツール、
   AI ツール、Git クライアントとホスティング、ホスティング・SaaS・EC 基盤、OS。
-  加えて、個別に外したもの（Smarty / Python / PowerShell / PHP / Symfony / Twig / Fiber）
-- **表記**：`HTML` / `CSS`、`React Router v7`、`GitHub Actions`。
+  加えて、個別に外したもの（Smarty / Python / PowerShell / PHP / Symfony / Twig / Fiber / HTML / CSS / Sass）。
+  HTML / CSS / Sass はプログラミング言語ではないので、言語のカテゴリから外す（2026-12-07）
+- **表記**：`React Router v7`、`GitHub Actions`。
   AWS のサービス名（CloudFront、Aurora など）は `AWS` にまとめる
 - v1 のデータは、職務経歴書の技術欄を参考に仮置きしたもの。業務内容の本文にだけ出てくる技術は、個別に判断して足す（React）か外す（jQuery）。
   経歴書は参考資料にすぎず、年月などの判断基準にはしない
@@ -224,7 +225,7 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 
 | カテゴリ | 並び（件数） |
 | --- | --- |
-| 言語 | **TypeScript 7 → Sass 4 → Go 2 → Node.js 2** → CSS 2 → HTML 2 → JavaScript 2 → Rust 1 → SQL 1 |
+| 言語 | **TypeScript 7 → Go 2 → Node.js 2 → JavaScript 2** → Rust 1 → SQL 1 |
 | ライブラリ・フレームワーク | **React 4 → Next.js 3 → Tailwind CSS 2 → React Router v7 2** → Topcoat 1 → NestJS 1 → Prisma 1 |
 | DB | **MySQL 1 → PostgreSQL 1** |
 | インフラ・開発ツール | **Docker 4 → AWS 4 → GitHub Actions 2 → Kubernetes 1** |

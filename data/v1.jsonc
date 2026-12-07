@@ -6,9 +6,6 @@
     { "id": "01M836R4TP0M7FNABRPJ0G6V9S", "name": "Go", "category": "Language" },
     { "id": "01M836R4TQ4XR9MBBFT2CQRM1S", "name": "TypeScript", "category": "Language" },
     { "id": "01M836R4TRF2MEX6Q5ZSSVZVM8", "name": "JavaScript", "category": "Language" },
-    { "id": "01M836R4TWWHJ87F52803N4TQC", "name": "HTML", "category": "Language" },
-    { "id": "01M836R4TXRMYM27K86M2DXKKE", "name": "CSS", "category": "Language" },
-    { "id": "01M836R4TYJVCG01DJEHPC0VXB", "name": "Sass", "category": "Language" },
     { "id": "01M836R4TZ5VE1VFQAC2BGRFCS", "name": "React", "category": "Framework" },
     { "id": "01M836R4V0DXB1VD18H5445QHK", "name": "React Router v7", "category": "Framework" },
     { "id": "01M836R4V14THXVH8A7R9CRVQV", "name": "Next.js", "category": "Framework" },
@@ -51,7 +48,6 @@
       "period": { "start": "2025-08", "end": "2025-09" },
       "techStack": [
         "01M836R4TQ4XR9MBBFT2CQRM1S", // TypeScript
-        "01M836R4TYJVCG01DJEHPC0VXB", // Sass
         "01M836R4TZ5VE1VFQAC2BGRFCS", // React
         "01M836R4V0DXB1VD18H5445QHK", // React Router v7
         "01M836R4V9K7W0YN7J1XQBB7GE" // Docker
@@ -93,9 +89,7 @@
       "description": "食品業界の企業の toC 向け EC サイトの改修。制約の多い MakeShop 上で、要望の実現可否を調べながらデザイン改修と新規ページを実装",
       "period": { "start": "2023-08", "end": "2023-10" },
       "techStack": [
-        "01M836R4TRF2MEX6Q5ZSSVZVM8", // JavaScript
-        "01M836R4TWWHJ87F52803N4TQC", // HTML
-        "01M836R4TXRMYM27K86M2DXKKE" // CSS
+        "01M836R4TRF2MEX6Q5ZSSVZVM8" // JavaScript
       ],
       "publication": "published"
     },
@@ -108,8 +102,6 @@
       "techStack": [
         "01M836R4TQ4XR9MBBFT2CQRM1S", // TypeScript
         "01M836R4V14THXVH8A7R9CRVQV", // Next.js
-        "01M836R4TYJVCG01DJEHPC0VXB", // Sass
-        "01M836R4TXRMYM27K86M2DXKKE", // CSS
         "01M836R4VBPYENG5JD07KNE6HG", // AWS
         "01M836R4VDZC1A3P1HNTRNGXA8" // GitHub Actions
       ],
