@@ -37,83 +37,188 @@ const CATEGORIES: [Category; 5] = [
     Category::BusinessTool,
 ];
 
+/// DB から読んだ公開中の案件 1 件分
+struct StackPanelProjectRow {
+    start: YearMonth,
+    end: Option<YearMonth>,
+    technology_ids: Vec<TechnologyId>,
+}
+
+/// DB から読んだ技術 1 件分
+struct StackPanelTechnologyRow {
+    id: TechnologyId,
+    name: String,
+    category: Category,
+}
+
+/// 1 つの技術が、公開中の案件でどう使われたか
 struct Usage {
     count: usize,
+    /// 継続中なら `(true, 開始)`、終わっていれば `(false, 終了)`。大きいほど最近
     last_used: (bool, YearMonth),
     first_used: YearMonth,
 }
 
+/// 案件で使われた、登録済みの技術
+struct UsedTechnology {
+    name: String,
+    category: Category,
+    usage: Usage,
+}
+
 pub fn get_stack_panel(db: &InMemoryDb) -> StackPanel {
+    let projects = fetch_published_projects(db);
+    let technologies = fetch_technologies(db);
+    to_stack_panel(&projects, technologies)
+}
+
+// ---- I/O: DB から読む ----
+
+fn fetch_published_projects(db: &InMemoryDb) -> Vec<StackPanelProjectRow> {
     let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
+    projects
+        .values()
+        .filter_map(|project| {
+            let (publication, period, tech_stack) = match project {
+                AnyProject::Professional(project) => {
+                    (project.publication, &project.period, &project.tech_stack)
+                }
+                AnyProject::Personal(project) => {
+                    (project.publication, &project.period, &project.tech_stack)
+                }
+            };
+            if publication != Publication::Published {
+                return None;
+            }
+            let (start, end) = match *period {
+                Period::Past { start, end } => (start, Some(end)),
+                Period::Ongoing { start } => (start, None),
+            };
+            Some(StackPanelProjectRow {
+                start,
+                end,
+                technology_ids: tech_stack.iter().copied().collect(),
+            })
+        })
+        .collect()
+}
+
+fn fetch_technologies(db: &InMemoryDb) -> Vec<StackPanelTechnologyRow> {
+    db.technologies
+        .values()
+        .map(|technology| StackPanelTechnologyRow {
+            id: technology.id,
+            name: technology.name.clone(),
+            category: technology.category,
+        })
+        .collect()
+}
+
+// ---- 計算: 読んだ値から表示用の値を作る ----
+
+fn to_stack_panel(
+    projects: &[StackPanelProjectRow],
+    technologies: Vec<StackPanelTechnologyRow>,
+) -> StackPanel {
+    let usages = count_usages(projects);
+    let used = join_usages(technologies, usages);
+    let max_count = get_max_count(&used);
+    StackPanel {
+        categories: CATEGORIES
+            .iter()
+            .map(|category| to_stack_panel_category(*category, &used, max_count))
+            .collect(),
+        gauge_size: GAUGE_SIZE,
+    }
+}
+
+/// 技術ごとに、使った案件の数と、最初・最後に使った時期をまとめる
+fn count_usages(projects: &[StackPanelProjectRow]) -> HashMap<TechnologyId, Usage> {
     let mut usages: HashMap<TechnologyId, Usage> = HashMap::new();
-    for project in projects.values() {
-        let (publication, period, tech_stack) = match project {
-            AnyProject::Professional(project) => {
-                (project.publication, &project.period, &project.tech_stack)
-            }
-            AnyProject::Personal(project) => {
-                (project.publication, &project.period, &project.tech_stack)
-            }
-        };
-        if publication != Publication::Published {
-            continue;
-        }
-        let (start, last) = match *period {
-            Period::Past { start, end } => (start, (false, end)),
-            Period::Ongoing { start } => (start, (true, start)),
-        };
-        for id in tech_stack {
+    for project in projects {
+        let last_used = to_last_used(project.start, project.end);
+        for id in &project.technology_ids {
             let usage = usages.entry(*id).or_insert(Usage {
                 count: 0,
-                last_used: last,
-                first_used: start,
+                last_used,
+                first_used: project.start,
             });
             usage.count += 1;
-            usage.last_used = usage.last_used.max(last);
-            usage.first_used = usage.first_used.min(start);
+            usage.last_used = usage.last_used.max(last_used);
+            usage.first_used = usage.first_used.min(project.start);
         }
     }
-    let max_count = usages
-        .iter()
-        .filter(|(id, _)| db.technologies.contains_key(id))
-        .map(|(_, usage)| usage.count)
-        .max()
-        .unwrap_or(0);
-    let categories = CATEGORIES
-        .iter()
-        .map(|category| {
-            let mut ranked: Vec<(&str, &Usage)> = usages
-                .iter()
-                .filter_map(|(id, usage)| {
-                    db.technologies
-                        .get(id)
-                        .filter(|technology| technology.category == *category)
-                        .map(|technology| (technology.name.as_str(), usage))
-                })
-                .collect();
-            ranked.sort_by(|(a_name, a), (b_name, b)| {
-                b.count
-                    .cmp(&a.count)
-                    .then_with(|| b.last_used.cmp(&a.last_used))
-                    .then_with(|| b.first_used.cmp(&a.first_used))
-                    .then_with(|| a_name.cmp(b_name))
-            });
-            StackPanelCategory {
-                name: to_category_name(*category),
-                rows: ranked
-                    .into_iter()
-                    .map(|(name, usage)| StackPanelRow {
-                        name: name.to_string(),
-                        count: usage.count,
-                        gauge: to_gauge(usage.count, max_count),
-                    })
-                    .collect(),
-            }
+    usages
+}
+
+fn to_last_used(start: YearMonth, end: Option<YearMonth>) -> (bool, YearMonth) {
+    match end {
+        Some(end) => (false, end),
+        None => (true, start),
+    }
+}
+
+/// 技術に使われ方を付ける。使われていない技術と、登録されていない技術の使われ方は落ちる
+fn join_usages(
+    technologies: Vec<StackPanelTechnologyRow>,
+    mut usages: HashMap<TechnologyId, Usage>,
+) -> Vec<UsedTechnology> {
+    technologies
+        .into_iter()
+        .filter_map(|technology| {
+            usages.remove(&technology.id).map(|usage| UsedTechnology {
+                name: technology.name,
+                category: technology.category,
+                usage,
+            })
         })
+        .collect()
+}
+
+/// 全カテゴリで最も多い件数。技術が 1 つも無ければ 0
+fn get_max_count(used: &[UsedTechnology]) -> usize {
+    used.iter()
+        .map(|technology| technology.usage.count)
+        .max()
+        .unwrap_or(0)
+}
+
+fn to_stack_panel_category(
+    category: Category,
+    used: &[UsedTechnology],
+    max_count: usize,
+) -> StackPanelCategory {
+    let in_category = used
+        .iter()
+        .filter(|technology| technology.category == category)
         .collect();
-    StackPanel {
-        categories,
-        gauge_size: GAUGE_SIZE,
+    StackPanelCategory {
+        name: to_category_name(category),
+        rows: rank_used_technologies(in_category)
+            .into_iter()
+            .map(|technology| to_stack_panel_row(technology, max_count))
+            .collect(),
+    }
+}
+
+/// 件数が多い順 → 最後に使った時期が新しい順 → 最初に使った時期が新しい順 → 名前順
+fn rank_used_technologies(mut used: Vec<&UsedTechnology>) -> Vec<&UsedTechnology> {
+    used.sort_by(|a, b| {
+        b.usage
+            .count
+            .cmp(&a.usage.count)
+            .then_with(|| b.usage.last_used.cmp(&a.usage.last_used))
+            .then_with(|| b.usage.first_used.cmp(&a.usage.first_used))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    used
+}
+
+fn to_stack_panel_row(technology: &UsedTechnology, max_count: usize) -> StackPanelRow {
+    StackPanelRow {
+        name: technology.name.clone(),
+        count: technology.usage.count,
+        gauge: to_gauge(technology.usage.count, max_count),
     }
 }
 
@@ -204,7 +309,55 @@ mod tests {
         }
     }
 
-    fn get_rows<'a>(panel: &'a StackPanel, category: &str) -> Vec<(&'a str, usize)> {
+    fn build_project_row(
+        start: YearMonth,
+        end: Option<YearMonth>,
+        technologies: &[u128],
+    ) -> StackPanelProjectRow {
+        StackPanelProjectRow {
+            start,
+            end,
+            technology_ids: technologies
+                .iter()
+                .map(|n| build_technology_id(*n))
+                .collect(),
+        }
+    }
+
+    fn build_technology_row(n: u128, name: &str) -> StackPanelTechnologyRow {
+        StackPanelTechnologyRow {
+            id: build_technology_id(n),
+            name: name.to_string(),
+            category: Category::Language,
+        }
+    }
+
+    fn build_usage(count: usize, last_used: (bool, YearMonth), first_used: YearMonth) -> Usage {
+        Usage {
+            count,
+            last_used,
+            first_used,
+        }
+    }
+
+    fn build_used(name: &str, category: Category, usage: Usage) -> UsedTechnology {
+        UsedTechnology {
+            name: name.to_string(),
+            category,
+            usage,
+        }
+    }
+
+    /// 件数と時期がすべて同じ使われ方。順位を名前だけで決めたいときに使う
+    fn build_same_usage() -> Usage {
+        build_usage(
+            1,
+            (false, build_year_month(2025, Month::September)),
+            build_year_month(2025, Month::March),
+        )
+    }
+
+    fn get_rows<'a>(panel: &'a StackPanel, category: &str) -> Vec<(&'a str, usize, usize)> {
         panel
             .categories
             .iter()
@@ -213,25 +366,16 @@ mod tests {
                 group
                     .rows
                     .iter()
-                    .map(|row| (row.name.as_str(), row.count))
+                    .map(|row| (row.name.as_str(), row.count, row.gauge))
                     .collect()
             })
             .unwrap_or_default()
     }
 
-    fn get_gauges<'a>(panel: &'a StackPanel, category: &str) -> Vec<(&'a str, usize)> {
-        panel
-            .categories
-            .iter()
-            .find(|group| group.name == category)
-            .map(|group| {
-                group
-                    .rows
-                    .iter()
-                    .map(|row| (row.name.as_str(), row.gauge))
-                    .collect()
-            })
-            .unwrap_or_default()
+    fn get_names<'a>(used: &[&'a UsedTechnology]) -> Vec<&'a str> {
+        used.iter()
+            .map(|technology| technology.name.as_str())
+            .collect()
     }
 
     #[test]
@@ -278,288 +422,7 @@ mod tests {
     }
 
     #[test]
-    fn get_stack_panel_counts_projects_when_technology_is_shared() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2025, Month::March),
-                    None,
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2025, Month::August),
-                    None,
-                    Publication::Published,
-                    &[10],
-                ),
-            ],
-            vec![build_technology(10, "TypeScript", Category::Language)],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 2)]);
-    }
-
-    #[test]
-    fn get_stack_panel_ignores_project_when_unpublished() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2025, Month::March),
-                    None,
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2025, Month::March),
-                    None,
-                    Publication::Unpublished,
-                    &[10, 11],
-                ),
-            ],
-            vec![
-                build_technology(10, "TypeScript", Category::Language),
-                build_technology(11, "Go", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_puts_technology_in_its_category_when_categories_differ() {
-        let db = build_db(
-            vec![build_professional(
-                1,
-                build_year_month(2025, Month::March),
-                None,
-                Publication::Published,
-                &[10, 11],
-            )],
-            vec![
-                build_technology(10, "TypeScript", Category::Language),
-                build_technology(11, "MySQL", Category::Database),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 1)]);
-        assert_eq!(get_rows(&result, "DB"), [("MySQL", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_orders_by_count_when_counts_differ() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2023, Month::July)),
-                    Publication::Published,
-                    &[10, 11],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2025, Month::March),
-                    Some(build_year_month(2025, Month::September)),
-                    Publication::Published,
-                    &[11],
-                ),
-            ],
-            vec![
-                build_technology(10, "Go", Category::Language),
-                build_technology(11, "TypeScript", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 2), ("Go", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_orders_by_last_used_when_counts_are_equal() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2023, Month::July)),
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2025, Month::September)),
-                    Publication::Published,
-                    &[11],
-                ),
-                build_professional(
-                    3,
-                    build_year_month(2023, Month::July),
-                    None,
-                    Publication::Published,
-                    &[12],
-                ),
-            ],
-            vec![
-                build_technology(10, "A", Category::Language),
-                build_technology(11, "B", Category::Language),
-                build_technology(12, "C", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("C", 1), ("B", 1), ("A", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_keeps_latest_end_when_later_project_ends_earlier() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2025, Month::March),
-                    None,
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2023, Month::July)),
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    3,
-                    build_year_month(2025, Month::March),
-                    Some(build_year_month(2025, Month::September)),
-                    Publication::Published,
-                    &[11, 11],
-                ),
-                build_professional(
-                    4,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2023, Month::July)),
-                    Publication::Published,
-                    &[11],
-                ),
-            ],
-            vec![
-                build_technology(10, "A", Category::Language),
-                build_technology(11, "B", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("A", 2), ("B", 2)]);
-    }
-
-    #[test]
-    fn get_stack_panel_orders_by_first_used_when_last_used_is_equal() {
-        let db = build_db(
-            vec![
-                build_professional(
-                    1,
-                    build_year_month(2023, Month::July),
-                    Some(build_year_month(2025, Month::September)),
-                    Publication::Published,
-                    &[10],
-                ),
-                build_professional(
-                    2,
-                    build_year_month(2025, Month::March),
-                    Some(build_year_month(2025, Month::September)),
-                    Publication::Published,
-                    &[11],
-                ),
-            ],
-            vec![
-                build_technology(10, "A", Category::Language),
-                build_technology(11, "B", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("B", 1), ("A", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_orders_by_name_when_usage_is_equal() {
-        let db = build_db(
-            vec![build_professional(
-                1,
-                build_year_month(2025, Month::March),
-                None,
-                Publication::Published,
-                &[10, 11],
-            )],
-            vec![
-                build_technology(10, "TypeScript", Category::Language),
-                build_technology(11, "Go", Category::Language),
-            ],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("Go", 1), ("TypeScript", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_counts_personal_project_when_published() {
-        let personal = AnyProject::Personal(Project::new(
-            ProjectId::from(Ulid::from(1)),
-            String::new(),
-            String::new(),
-            Period::from_dates(build_year_month(2026, Month::July), None).unwrap(),
-            [build_technology_id(10)].into_iter().collect(),
-            Publication::Published,
-            Personal { work: None },
-        ));
-        let db = build_db(
-            vec![personal],
-            vec![build_technology(10, "Rust", Category::Language)],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("Rust", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_skips_technology_when_not_registered() {
-        let db = build_db(
-            vec![build_professional(
-                1,
-                build_year_month(2025, Month::March),
-                None,
-                Publication::Published,
-                &[10, 99],
-            )],
-            vec![build_technology(10, "Go", Category::Language)],
-        );
-
-        let result = get_stack_panel(&db);
-
-        assert_eq!(get_rows(&result, "言語"), [("Go", 1)]);
-    }
-
-    #[test]
-    fn get_stack_panel_rounds_up_gauge_when_count_is_below_max() {
+    fn get_stack_panel_returns_rows_with_gauges_when_db_has_projects() {
         let db = build_db(
             vec![
                 build_professional(
@@ -593,34 +456,376 @@ mod tests {
         let result = get_stack_panel(&db);
 
         assert_eq!(result.gauge_size, 7);
-        assert_eq!(get_gauges(&result, "言語"), [("TypeScript", 7)]);
-        assert_eq!(get_gauges(&result, "DB"), [("MySQL", 3)]);
+        assert_eq!(get_rows(&result, "言語"), [("TypeScript", 3, 7)]);
+        assert_eq!(get_rows(&result, "DB"), [("MySQL", 1, 3)]);
     }
 
     #[test]
-    fn get_stack_panel_ignores_unregistered_technology_when_finding_max_count() {
+    fn fetch_published_projects_returns_project_when_published() {
+        let db = build_db(
+            vec![build_professional(
+                1,
+                build_year_month(2025, Month::March),
+                Some(build_year_month(2025, Month::September)),
+                Publication::Published,
+                &[10],
+            )],
+            vec![],
+        );
+
+        let result = fetch_published_projects(&db);
+
+        let [row] = result.as_slice() else {
+            panic!("expected one row");
+        };
+        assert_eq!(row.start, build_year_month(2025, Month::March));
+        assert_eq!(row.end, Some(build_year_month(2025, Month::September)));
+        assert_eq!(row.technology_ids, [build_technology_id(10)]);
+    }
+
+    #[test]
+    fn fetch_published_projects_returns_none_end_when_ongoing() {
+        let db = build_db(
+            vec![build_professional(
+                1,
+                build_year_month(2026, Month::January),
+                None,
+                Publication::Published,
+                &[],
+            )],
+            vec![],
+        );
+
+        let result = fetch_published_projects(&db);
+
+        assert_eq!(result[0].end, None);
+    }
+
+    #[test]
+    fn fetch_published_projects_excludes_project_when_unpublished() {
         let db = build_db(
             vec![
                 build_professional(
                     1,
-                    build_year_month(2025, Month::January),
+                    build_year_month(2025, Month::March),
                     None,
-                    Publication::Published,
-                    &[10, 99],
+                    Publication::Unpublished,
+                    &[10],
                 ),
                 build_professional(
                     2,
-                    build_year_month(2025, Month::February),
+                    build_year_month(2025, Month::March),
                     None,
-                    Publication::Published,
-                    &[99],
+                    Publication::RemovedUpstream,
+                    &[10],
                 ),
             ],
-            vec![build_technology(10, "TypeScript", Category::Language)],
+            vec![],
         );
 
-        let result = get_stack_panel(&db);
+        let result = fetch_published_projects(&db);
 
-        assert_eq!(get_gauges(&result, "言語"), [("TypeScript", 7)]);
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn fetch_published_projects_includes_personal_project_when_published() {
+        let personal = AnyProject::Personal(Project::new(
+            ProjectId::from(Ulid::from(1)),
+            String::new(),
+            String::new(),
+            Period::from_dates(build_year_month(2026, Month::July), None).unwrap(),
+            [build_technology_id(10)].into_iter().collect(),
+            Publication::Published,
+            Personal { work: None },
+        ));
+        let db = build_db(vec![personal], vec![]);
+
+        let result = fetch_published_projects(&db);
+
+        assert_eq!(result.len(), 1);
+    }
+
+    #[test]
+    fn fetch_technologies_returns_every_technology_when_registered() {
+        let db = build_db(
+            vec![],
+            vec![
+                build_technology(10, "Go", Category::Language),
+                build_technology(11, "MySQL", Category::Database),
+            ],
+        );
+
+        let result = fetch_technologies(&db);
+
+        let mut names: Vec<&str> = result.iter().map(|row| row.name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, ["Go", "MySQL"]);
+    }
+
+    #[test]
+    fn count_usages_counts_projects_when_technology_is_shared() {
+        let projects = [
+            build_project_row(build_year_month(2025, Month::March), None, &[10]),
+            build_project_row(build_year_month(2025, Month::August), None, &[10]),
+        ];
+
+        let result = count_usages(&projects);
+
+        assert_eq!(result[&build_technology_id(10)].count, 2);
+    }
+
+    #[test]
+    fn count_usages_keeps_latest_use_when_later_project_ends_earlier() {
+        let projects = [
+            build_project_row(build_year_month(2025, Month::March), None, &[10]),
+            build_project_row(
+                build_year_month(2023, Month::July),
+                Some(build_year_month(2023, Month::July)),
+                &[10],
+            ),
+        ];
+
+        let result = count_usages(&projects);
+
+        assert_eq!(
+            result[&build_technology_id(10)].last_used,
+            (true, build_year_month(2025, Month::March))
+        );
+    }
+
+    #[test]
+    fn count_usages_keeps_earliest_start_when_later_project_starts_earlier() {
+        let projects = [
+            build_project_row(build_year_month(2025, Month::March), None, &[10]),
+            build_project_row(
+                build_year_month(2023, Month::July),
+                Some(build_year_month(2023, Month::July)),
+                &[10],
+            ),
+        ];
+
+        let result = count_usages(&projects);
+
+        assert_eq!(
+            result[&build_technology_id(10)].first_used,
+            build_year_month(2023, Month::July)
+        );
+    }
+
+    #[test]
+    fn to_last_used_returns_end_when_project_has_ended() {
+        let start = build_year_month(2025, Month::March);
+        let end = Some(build_year_month(2025, Month::September));
+
+        let result = to_last_used(start, end);
+
+        assert_eq!(result, (false, build_year_month(2025, Month::September)));
+    }
+
+    #[test]
+    fn to_last_used_ranks_above_any_end_when_ongoing() {
+        let start = build_year_month(2020, Month::January);
+        let end = None;
+
+        let result = to_last_used(start, end);
+
+        assert!(result > (false, build_year_month(2099, Month::December)));
+    }
+
+    #[test]
+    fn join_usages_drops_usage_when_technology_is_not_registered() {
+        let technologies = vec![build_technology_row(10, "Go")];
+        let usages = HashMap::from([
+            (build_technology_id(10), build_same_usage()),
+            (build_technology_id(99), build_same_usage()),
+        ]);
+
+        let result = join_usages(technologies, usages);
+
+        let names: Vec<&str> = result.iter().map(|used| used.name.as_str()).collect();
+        assert_eq!(names, ["Go"]);
+    }
+
+    #[test]
+    fn join_usages_drops_technology_when_not_used() {
+        let technologies = vec![
+            build_technology_row(10, "Go"),
+            build_technology_row(11, "Rust"),
+        ];
+        let usages = HashMap::from([(build_technology_id(10), build_same_usage())]);
+
+        let result = join_usages(technologies, usages);
+
+        let names: Vec<&str> = result.iter().map(|used| used.name.as_str()).collect();
+        assert_eq!(names, ["Go"]);
+    }
+
+    #[test]
+    fn get_max_count_returns_largest_count_when_categories_differ() {
+        let used = [
+            build_used(
+                "Go",
+                Category::Language,
+                build_usage(
+                    2,
+                    (true, build_year_month(2025, Month::March)),
+                    build_year_month(2025, Month::March),
+                ),
+            ),
+            build_used(
+                "MySQL",
+                Category::Database,
+                build_usage(
+                    5,
+                    (true, build_year_month(2025, Month::March)),
+                    build_year_month(2025, Month::March),
+                ),
+            ),
+        ];
+
+        let result = get_max_count(&used);
+
+        assert_eq!(result, 5);
+    }
+
+    #[test]
+    fn get_max_count_returns_zero_when_nothing_is_used() {
+        let used = [];
+
+        let result = get_max_count(&used);
+
+        assert_eq!(result, 0);
+    }
+
+    #[test]
+    fn to_stack_panel_category_keeps_only_its_category_when_categories_differ() {
+        let used = [
+            build_used("Go", Category::Language, build_same_usage()),
+            build_used("MySQL", Category::Database, build_same_usage()),
+        ];
+        let category = Category::Database;
+        let max_count = 1;
+
+        let result = to_stack_panel_category(category, &used, max_count);
+
+        let names: Vec<&str> = result.rows.iter().map(|row| row.name.as_str()).collect();
+        assert_eq!(result.name, "DB");
+        assert_eq!(names, ["MySQL"]);
+    }
+
+    #[test]
+    fn rank_used_technologies_orders_by_count_when_counts_differ() {
+        let go = build_used(
+            "Go",
+            Category::Language,
+            build_usage(
+                1,
+                (false, build_year_month(2023, Month::July)),
+                build_year_month(2023, Month::July),
+            ),
+        );
+        let typescript = build_used(
+            "TypeScript",
+            Category::Language,
+            build_usage(
+                2,
+                (false, build_year_month(2023, Month::July)),
+                build_year_month(2023, Month::July),
+            ),
+        );
+
+        let result = rank_used_technologies(vec![&go, &typescript]);
+
+        assert_eq!(get_names(&result), ["TypeScript", "Go"]);
+    }
+
+    #[test]
+    fn rank_used_technologies_orders_by_last_used_when_counts_are_equal() {
+        let first_used = build_year_month(2023, Month::July);
+        let ended_early = build_used(
+            "A",
+            Category::Language,
+            build_usage(1, (false, build_year_month(2023, Month::July)), first_used),
+        );
+        let ended_late = build_used(
+            "B",
+            Category::Language,
+            build_usage(
+                1,
+                (false, build_year_month(2025, Month::September)),
+                first_used,
+            ),
+        );
+        let ongoing = build_used(
+            "C",
+            Category::Language,
+            build_usage(1, (true, build_year_month(2023, Month::July)), first_used),
+        );
+
+        let result = rank_used_technologies(vec![&ended_early, &ended_late, &ongoing]);
+
+        assert_eq!(get_names(&result), ["C", "B", "A"]);
+    }
+
+    #[test]
+    fn rank_used_technologies_orders_by_first_used_when_last_used_is_equal() {
+        let last_used = (false, build_year_month(2025, Month::September));
+        let started_early = build_used(
+            "A",
+            Category::Language,
+            build_usage(1, last_used, build_year_month(2023, Month::July)),
+        );
+        let started_late = build_used(
+            "B",
+            Category::Language,
+            build_usage(1, last_used, build_year_month(2025, Month::March)),
+        );
+
+        let result = rank_used_technologies(vec![&started_early, &started_late]);
+
+        assert_eq!(get_names(&result), ["B", "A"]);
+    }
+
+    #[test]
+    fn rank_used_technologies_orders_by_name_when_usage_is_equal() {
+        let typescript = build_used("TypeScript", Category::Language, build_same_usage());
+        let go = build_used("Go", Category::Language, build_same_usage());
+
+        let result = rank_used_technologies(vec![&typescript, &go]);
+
+        assert_eq!(get_names(&result), ["Go", "TypeScript"]);
+    }
+
+    #[test]
+    fn to_stack_panel_row_returns_gauge_when_given_max_count() {
+        let used = build_used("Go", Category::Language, build_same_usage());
+        let max_count = 2;
+
+        let result = to_stack_panel_row(&used, max_count);
+
+        assert_eq!(result.name, "Go");
+        assert_eq!(result.count, 1);
+        assert_eq!(result.gauge, 4);
+    }
+
+    #[test]
+    fn to_gauge_returns_full_gauge_when_count_is_max() {
+        let count = 3;
+        let max_count = 3;
+
+        let result = to_gauge(count, max_count);
+
+        assert_eq!(result, GAUGE_SIZE);
+    }
+
+    #[test]
+    fn to_gauge_rounds_up_when_count_is_below_max() {
+        let count = 1;
+        let max_count = 3;
+
+        let result = to_gauge(count, max_count);
+
+        assert_eq!(result, 3);
     }
 }
