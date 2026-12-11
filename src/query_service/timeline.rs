@@ -17,10 +17,9 @@ pub struct Timeline {
 pub struct TimelineItem {
     pub title: String,
     pub description: String,
-    pub start: YearMonth,
-    pub end: Option<YearMonth>,
-    /// 開始月と終了月を両方含めて数えた長さ。継続中は `None`
-    pub length_in_months: Option<i32>,
+    /// `2023.01 - 2023.06（6ヶ月）`、継続中は `2026.07 - 現在`
+    pub period_label: String,
+    pub is_ongoing: bool,
     pub technologies: Vec<String>,
 }
 
@@ -80,46 +79,80 @@ fn to_timeline_row<K: ProjectKind>(
 // ---- 計算: 読んだ値から表示用の値を作る ----
 
 fn to_timeline(rows: Vec<TimelineRow>) -> Timeline {
-    let items = rows.into_iter().map(to_timeline_item).collect();
     Timeline {
-        items: sort_timeline_items(items),
+        items: sort_timeline_rows(rows)
+            .into_iter()
+            .map(to_timeline_item)
+            .collect(),
     }
+}
+
+/// 開始が新しい順。開始が同じなら、継続中 → 終了が新しい順
+fn sort_timeline_rows(mut rows: Vec<TimelineRow>) -> Vec<TimelineRow> {
+    rows.sort_by(|a, b| {
+        b.start
+            .cmp(&a.start)
+            .then_with(|| to_end_sort_key(b.end).cmp(&to_end_sort_key(a.end)))
+    });
+    rows
+}
+
+fn to_end_sort_key(end: Option<YearMonth>) -> (bool, Option<YearMonth>) {
+    (end.is_none(), end)
 }
 
 fn to_timeline_item(row: TimelineRow) -> TimelineItem {
     TimelineItem {
         title: row.title,
         description: row.description,
-        start: row.start,
-        end: row.end,
-        length_in_months: row.end.map(|end| to_length_in_months(row.start, end)),
+        period_label: to_period_label(row.start, row.end),
+        is_ongoing: row.end.is_none(),
         technologies: sort_names(row.technologies),
     }
 }
 
+/// 終わった案件は `2023.01 - 2023.06（6ヶ月）`、継続中は `2026.07 - 現在`
+fn to_period_label(start: YearMonth, end: Option<YearMonth>) -> String {
+    match end {
+        Some(end) => format!(
+            "{} - {}（{}）",
+            to_year_month_label(start),
+            to_year_month_label(end),
+            to_length_label(to_length_in_months(start, end))
+        ),
+        None => format!("{} - 現在", to_year_month_label(start)),
+    }
+}
+
+/// `2023.01`。月は 2 桁
+fn to_year_month_label(year_month: YearMonth) -> String {
+    format!(
+        "{}.{:02}",
+        year_month.year,
+        year_month.month.number_from_month()
+    )
+}
+
+/// 開始月と終了月を両方含めて数える
 fn to_length_in_months(start: YearMonth, end: YearMonth) -> i32 {
     let months =
         |year_month: YearMonth| year_month.year * 12 + year_month.month.number_from_month() as i32;
     months(end) - months(start) + 1
 }
 
+/// 12 ヶ月以上は `1年4ヶ月`。ちょうど年で割り切れるときは `1年`
+fn to_length_label(months: i32) -> String {
+    let (years, rest) = (months / 12, months % 12);
+    match (years, rest) {
+        (0, _) => format!("{rest}ヶ月"),
+        (_, 0) => format!("{years}年"),
+        _ => format!("{years}年{rest}ヶ月"),
+    }
+}
+
 fn sort_names(mut names: Vec<String>) -> Vec<String> {
     names.sort();
     names
-}
-
-/// 開始が新しい順。開始が同じなら、継続中 → 終了が新しい順
-fn sort_timeline_items(mut items: Vec<TimelineItem>) -> Vec<TimelineItem> {
-    items.sort_by(|a, b| {
-        b.start
-            .cmp(&a.start)
-            .then_with(|| to_end_sort_key(b.end).cmp(&to_end_sort_key(a.end)))
-    });
-    items
-}
-
-fn to_end_sort_key(end: Option<YearMonth>) -> (bool, Option<YearMonth>) {
-    (end.is_none(), end)
 }
 
 #[cfg(test)]
@@ -203,9 +236,14 @@ mod tests {
         }
     }
 
-    fn build_row(start: YearMonth, end: Option<YearMonth>, technologies: &[&str]) -> TimelineRow {
+    fn build_row(
+        n: u128,
+        start: YearMonth,
+        end: Option<YearMonth>,
+        technologies: &[&str],
+    ) -> TimelineRow {
         TimelineRow {
-            title: "案件".to_string(),
+            title: format!("案件{n}"),
             description: String::new(),
             start,
             end,
@@ -213,19 +251,12 @@ mod tests {
         }
     }
 
-    fn build_item(n: u128, start: YearMonth, end: Option<YearMonth>) -> TimelineItem {
-        TimelineItem {
-            title: format!("案件{n}"),
-            description: String::new(),
-            start,
-            end,
-            length_in_months: None,
-            technologies: vec![],
-        }
+    fn get_item_titles(items: &[TimelineItem]) -> Vec<&str> {
+        items.iter().map(|item| item.title.as_str()).collect()
     }
 
-    fn get_titles(items: &[TimelineItem]) -> Vec<&str> {
-        items.iter().map(|item| item.title.as_str()).collect()
+    fn get_row_titles(rows: &[TimelineRow]) -> Vec<&str> {
+        rows.iter().map(|row| row.title.as_str()).collect()
     }
 
     #[test]
@@ -256,7 +287,7 @@ mod tests {
 
         let result = get_timeline(&db);
 
-        assert_eq!(get_titles(&result.items), ["案件2", "案件1"]);
+        assert_eq!(get_item_titles(&result.items), ["案件2", "案件1"]);
     }
 
     #[test]
@@ -376,8 +407,18 @@ mod tests {
     }
 
     #[test]
-    fn to_timeline_item_returns_length_when_project_has_ended() {
+    fn to_timeline_item_marks_ongoing_when_end_is_none() {
+        let row = build_row(1, build_year_month(2026, Month::July), None, &[]);
+
+        let result = to_timeline_item(row);
+
+        assert!(result.is_ongoing);
+    }
+
+    #[test]
+    fn to_timeline_item_marks_not_ongoing_when_project_has_ended() {
         let row = build_row(
+            1,
             build_year_month(2025, Month::March),
             Some(build_year_month(2025, Month::September)),
             &[],
@@ -385,21 +426,13 @@ mod tests {
 
         let result = to_timeline_item(row);
 
-        assert_eq!(result.length_in_months, Some(7));
-    }
-
-    #[test]
-    fn to_timeline_item_returns_no_length_when_ongoing() {
-        let row = build_row(build_year_month(2026, Month::July), None, &[]);
-
-        let result = to_timeline_item(row);
-
-        assert_eq!(result.length_in_months, None);
+        assert!(!result.is_ongoing);
     }
 
     #[test]
     fn to_timeline_item_sorts_technology_names_when_project_has_several() {
         let row = build_row(
+            1,
             build_year_month(2025, Month::March),
             None,
             &["TypeScript", "Go", "React"],
@@ -408,6 +441,35 @@ mod tests {
         let result = to_timeline_item(row);
 
         assert_eq!(result.technologies, ["Go", "React", "TypeScript"]);
+    }
+
+    #[test]
+    fn to_period_label_returns_range_and_length_when_project_has_ended() {
+        let start = build_year_month(2023, Month::January);
+        let end = Some(build_year_month(2023, Month::June));
+
+        let result = to_period_label(start, end);
+
+        assert_eq!(result, "2023.01 - 2023.06（6ヶ月）");
+    }
+
+    #[test]
+    fn to_period_label_returns_until_now_when_ongoing() {
+        let start = build_year_month(2026, Month::July);
+        let end = None;
+
+        let result = to_period_label(start, end);
+
+        assert_eq!(result, "2026.07 - 現在");
+    }
+
+    #[test]
+    fn to_year_month_label_pads_month_to_two_digits_when_month_is_single_digit() {
+        let year_month = build_year_month(2025, Month::March);
+
+        let result = to_year_month_label(year_month);
+
+        assert_eq!(result, "2025.03");
     }
 
     #[test]
@@ -441,6 +503,33 @@ mod tests {
     }
 
     #[test]
+    fn to_length_label_returns_months_when_under_a_year() {
+        let months = 6;
+
+        let result = to_length_label(months);
+
+        assert_eq!(result, "6ヶ月");
+    }
+
+    #[test]
+    fn to_length_label_returns_years_only_when_divisible_by_twelve() {
+        let months = 24;
+
+        let result = to_length_label(months);
+
+        assert_eq!(result, "2年");
+    }
+
+    #[test]
+    fn to_length_label_returns_years_and_months_when_over_a_year() {
+        let months = 16;
+
+        let result = to_length_label(months);
+
+        assert_eq!(result, "1年4ヶ月");
+    }
+
+    #[test]
     fn sort_names_returns_alphabetical_order_when_names_are_unordered() {
         let names = vec!["TypeScript".to_string(), "Go".to_string()];
 
@@ -450,51 +539,54 @@ mod tests {
     }
 
     #[test]
-    fn sort_timeline_items_puts_newest_start_first_when_starts_differ() {
-        let items = vec![
-            build_item(1, build_year_month(2023, Month::July), None),
-            build_item(2, build_year_month(2025, Month::August), None),
-            build_item(3, build_year_month(2025, Month::March), None),
+    fn sort_timeline_rows_puts_newest_start_first_when_starts_differ() {
+        let rows = vec![
+            build_row(1, build_year_month(2023, Month::July), None, &[]),
+            build_row(2, build_year_month(2025, Month::August), None, &[]),
+            build_row(3, build_year_month(2025, Month::March), None, &[]),
         ];
 
-        let result = sort_timeline_items(items);
+        let result = sort_timeline_rows(rows);
 
-        assert_eq!(get_titles(&result), ["案件2", "案件3", "案件1"]);
+        assert_eq!(get_row_titles(&result), ["案件2", "案件3", "案件1"]);
     }
 
     #[test]
-    fn sort_timeline_items_puts_ongoing_first_when_starts_are_equal() {
-        let items = vec![
-            build_item(
+    fn sort_timeline_rows_puts_ongoing_first_when_starts_are_equal() {
+        let rows = vec![
+            build_row(
                 1,
                 build_year_month(2025, Month::March),
                 Some(build_year_month(2025, Month::September)),
+                &[],
             ),
-            build_item(2, build_year_month(2025, Month::March), None),
+            build_row(2, build_year_month(2025, Month::March), None, &[]),
         ];
 
-        let result = sort_timeline_items(items);
+        let result = sort_timeline_rows(rows);
 
-        assert_eq!(get_titles(&result), ["案件2", "案件1"]);
+        assert_eq!(get_row_titles(&result), ["案件2", "案件1"]);
     }
 
     #[test]
-    fn sort_timeline_items_puts_later_end_first_when_starts_are_equal() {
-        let items = vec![
-            build_item(
+    fn sort_timeline_rows_puts_later_end_first_when_starts_are_equal() {
+        let rows = vec![
+            build_row(
                 1,
                 build_year_month(2025, Month::March),
                 Some(build_year_month(2025, Month::May)),
+                &[],
             ),
-            build_item(
+            build_row(
                 2,
                 build_year_month(2025, Month::March),
                 Some(build_year_month(2025, Month::September)),
+                &[],
             ),
         ];
 
-        let result = sort_timeline_items(items);
+        let result = sort_timeline_rows(rows);
 
-        assert_eq!(get_titles(&result), ["案件2", "案件1"]);
+        assert_eq!(get_row_titles(&result), ["案件2", "案件1"]);
     }
 }

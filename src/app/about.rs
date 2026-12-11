@@ -9,7 +9,7 @@ use crate::components::base_layout::base_layout;
 use crate::components::stack_panel::stack_panel;
 use crate::infrastructure::in_memory_db::InMemoryDb;
 use crate::query_service::stack_panel::get_stack_panel;
-use crate::query_service::timeline::{TimelineItem, get_timeline};
+use crate::query_service::timeline::get_timeline;
 
 #[page]
 pub async fn about() -> Result<impl View> {
@@ -46,7 +46,7 @@ async fn timeline_section(cx: &Cx) -> Result<impl View> {
             <ul class="ml-1.25 border-l border-border">
                 for item in &timeline.items {
                     <li
-                        class=(if item.end.is_none() {
+                        class=(if item.is_ongoing {
                             "relative pb-5.5 pl-6.5 last:pb-0 max-sm:pb-4.5 \
                              before:absolute before:top-1.5 before:-left-1.25 before:size-2.25 \
                              before:rounded-full before:bg-accent before:content-[''] \
@@ -58,7 +58,7 @@ async fn timeline_section(cx: &Cx) -> Result<impl View> {
                              before:shadow-[0_0_0_3px_var(--color-bg)]"
                         })
                     >
-                        <p class="font-mono text-[11.5px] text-accent">(to_period_label(item))</p>
+                        <p class="font-mono text-[11.5px] text-accent">(item.period_label.as_str())</p>
                         <p class="mt-0.5 text-[14px] tracking-normal">(item.title.as_str())</p>
                         <p class="mt-0.5 text-[12.5px] tracking-normal text-muted">
                             (item.description.as_str())
@@ -89,52 +89,4 @@ async fn stack_section(cx: &Cx) -> Result<impl View> {
             stack_panel(panel: &panel)
         </section>
     })
-}
-
-/// `2023.01 - 2023.06（6ヶ月）`、継続中は `2026.07 - 現在`
-fn to_period_label(item: &TimelineItem) -> String {
-    let start = format!(
-        "{}.{:02}",
-        item.start.year,
-        item.start.month.number_from_month()
-    );
-    match (item.end, item.length_in_months) {
-        (Some(end), Some(months)) => format!(
-            "{start} - {}.{:02}（{}）",
-            end.year,
-            end.month.number_from_month(),
-            to_length_label(months)
-        ),
-        _ => format!("{start} - 現在"),
-    }
-}
-
-/// 12 ヶ月以上は `1年4ヶ月`。ちょうど年で割り切れるときは `1年`
-fn to_length_label(months: i32) -> String {
-    let (years, rest) = (months / 12, months % 12);
-    match (years, rest) {
-        (0, _) => format!("{rest}ヶ月"),
-        (_, 0) => format!("{years}年"),
-        _ => format!("{years}年{rest}ヶ月"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn to_length_label_returns_months_when_under_a_year() {
-        assert_eq!(to_length_label(6), "6ヶ月");
-    }
-
-    #[test]
-    fn to_length_label_returns_years_only_when_divisible_by_twelve() {
-        assert_eq!(to_length_label(24), "2年");
-    }
-
-    #[test]
-    fn to_length_label_returns_years_and_months_when_over_a_year() {
-        assert_eq!(to_length_label(16), "1年4ヶ月");
-    }
 }
