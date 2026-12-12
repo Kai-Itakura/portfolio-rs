@@ -192,8 +192,6 @@ topcoat::router::request::{parts, method, uri, version, headers, content_type, e
 
 ### 🔴 ハマりどころ
 
-- **クラス走査は `.gitignore` に従う。** `/target` の行が無いとビルド成果物まで走査して、
-  遅いうえに前のビルドのクラスが復活する。無い場合は `.cwd("src")` で範囲を絞る
 - **クラス名を実行時に組み立てると Tailwind から見えない。** 静的な文字列で書くこと
 - オフラインビルドが必要なら `.executable("tailwindcss")` か
   `.executable_env("TAILWIND_CLI")` で既存の CLI を使う（ダウンロードが走らなくなる）。

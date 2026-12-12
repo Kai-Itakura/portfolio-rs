@@ -41,6 +41,8 @@ const CATEGORIES: [Category; 5] = [
 struct StackPanelProjectRow {
     start: YearMonth,
     end: Option<YearMonth>,
+    /// 個人開発なら `true`。個人開発の期間は並び順に使わない
+    is_personal: bool,
     technology_ids: Vec<TechnologyId>,
 }
 
@@ -54,9 +56,11 @@ struct StackPanelTechnologyRow {
 /// 1 つの技術が、公開中の案件でどう使われたか
 struct Usage {
     count: usize,
-    /// 継続中なら `(true, 開始)`、終わっていれば `(false, 終了)`。大きいほど最近
-    last_used: (bool, YearMonth),
-    first_used: YearMonth,
+    /// 継続中なら `(true, 開始)`、終わっていれば `(false, 終了)`。大きいほど最近。
+    /// 実務の案件だけから決める。個人開発でしか使っていなければ `None` で、どの時期よりも古い
+    last_used: Option<(bool, YearMonth)>,
+    /// 実務の案件だけから決める。個人開発でしか使っていなければ `None` で、どの時期よりも古い
+    first_used: Option<YearMonth>,
 }
 
 /// 案件で使われた、登録済みの技術
@@ -77,13 +81,19 @@ fn fetch_published_projects(db: &InMemoryDb) -> Vec<StackPanelProjectRow> {
     projects
         .values()
         .filter_map(|project| {
-            let (publication, period, tech_stack) = match project {
-                AnyProject::Professional(project) => {
-                    (project.publication, &project.period, &project.tech_stack)
-                }
-                AnyProject::Personal(project) => {
-                    (project.publication, &project.period, &project.tech_stack)
-                }
+            let (publication, period, tech_stack, is_personal) = match project {
+                AnyProject::Professional(project) => (
+                    project.publication,
+                    &project.period,
+                    &project.tech_stack,
+                    false,
+                ),
+                AnyProject::Personal(project) => (
+                    project.publication,
+                    &project.period,
+                    &project.tech_stack,
+                    true,
+                ),
             };
             if publication != Publication::Published {
                 return None;
@@ -95,6 +105,7 @@ fn fetch_published_projects(db: &InMemoryDb) -> Vec<StackPanelProjectRow> {
             Some(StackPanelProjectRow {
                 start,
                 end,
+                is_personal,
                 technology_ids: tech_stack.iter().copied().collect(),
             })
         })
@@ -128,7 +139,8 @@ fn to_stack_panel(
     }
 }
 
-/// 技術ごとに、使った案件の数と、最初・最後に使った時期をまとめる
+/// 技術ごとに、使った案件の数と、最初・最後に使った時期をまとめる。
+/// 個人開発は件数にだけ数え、時期には使わない
 fn count_usages(projects: &[StackPanelProjectRow]) -> HashMap<TechnologyId, Usage> {
     let mut usages: HashMap<TechnologyId, Usage> = HashMap::new();
     for project in projects {
@@ -136,12 +148,18 @@ fn count_usages(projects: &[StackPanelProjectRow]) -> HashMap<TechnologyId, Usag
         for id in &project.technology_ids {
             let usage = usages.entry(*id).or_insert(Usage {
                 count: 0,
-                last_used,
-                first_used: project.start,
+                last_used: None,
+                first_used: None,
             });
             usage.count += 1;
-            usage.last_used = usage.last_used.max(last_used);
-            usage.first_used = usage.first_used.min(project.start);
+            if project.is_personal {
+                continue;
+            }
+            usage.last_used = usage.last_used.max(Some(last_used));
+            usage.first_used = Some(match usage.first_used {
+                Some(first_used) => first_used.min(project.start),
+                None => project.start,
+            });
         }
     }
     usages
@@ -197,7 +215,8 @@ fn to_stack_panel_category(
     }
 }
 
-/// 件数が多い順 → 最後に使った時期が新しい順 → 最初に使った時期が新しい順 → 名前順
+/// 件数が多い順 → 最後に使った時期が新しい順 → 最初に使った時期が新しい順 → 名前順。
+/// 時期の比べ方では、個人開発でしか使っていない技術（`None`）が最も古い
 fn rank_used_technologies(mut used: Vec<&UsedTechnology>) -> Vec<&UsedTechnology> {
     used.sort_by(|a, b| {
         b.usage
@@ -313,10 +332,22 @@ mod tests {
         StackPanelProjectRow {
             start,
             end,
+            is_personal: false,
             technology_ids: technologies
                 .iter()
                 .map(|n| build_technology_id(*n))
                 .collect(),
+        }
+    }
+
+    fn build_personal_project_row(
+        start: YearMonth,
+        end: Option<YearMonth>,
+        technologies: &[u128],
+    ) -> StackPanelProjectRow {
+        StackPanelProjectRow {
+            is_personal: true,
+            ..build_project_row(start, end, technologies)
         }
     }
 
@@ -331,8 +362,17 @@ mod tests {
     fn build_usage(count: usize, last_used: (bool, YearMonth), first_used: YearMonth) -> Usage {
         Usage {
             count,
-            last_used,
-            first_used,
+            last_used: Some(last_used),
+            first_used: Some(first_used),
+        }
+    }
+
+    /// 個人開発でしか使っていない技術の使われ方
+    fn build_personal_only_usage(count: usize) -> Usage {
+        Usage {
+            count,
+            last_used: None,
+            first_used: None,
         }
     }
 
@@ -477,6 +517,7 @@ mod tests {
         assert_eq!(row.start, build_year_month(2025, Month::March));
         assert_eq!(row.end, Some(build_year_month(2025, Month::September)));
         assert_eq!(row.technology_ids, [build_technology_id(10)]);
+        assert!(!row.is_personal);
     }
 
     #[test]
@@ -540,6 +581,7 @@ mod tests {
         let result = fetch_published_projects(&db);
 
         assert_eq!(result.len(), 1);
+        assert!(result[0].is_personal);
     }
 
     #[test]
@@ -586,7 +628,7 @@ mod tests {
 
         assert_eq!(
             result[&build_technology_id(10)].last_used,
-            (true, build_year_month(2025, Month::March))
+            Some((true, build_year_month(2025, Month::March)))
         );
     }
 
@@ -605,8 +647,57 @@ mod tests {
 
         assert_eq!(
             result[&build_technology_id(10)].first_used,
-            build_year_month(2023, Month::July)
+            Some(build_year_month(2023, Month::July))
         );
+    }
+
+    #[test]
+    fn count_usages_counts_personal_project_when_technology_is_shared() {
+        let projects = [
+            build_project_row(build_year_month(2025, Month::March), None, &[10]),
+            build_personal_project_row(build_year_month(2026, Month::July), None, &[10]),
+        ];
+
+        let result = count_usages(&projects);
+
+        assert_eq!(result[&build_technology_id(10)].count, 2);
+    }
+
+    #[test]
+    fn count_usages_keeps_professional_dates_when_personal_project_is_newer() {
+        let projects = [
+            build_project_row(
+                build_year_month(2023, Month::July),
+                Some(build_year_month(2023, Month::December)),
+                &[10],
+            ),
+            build_personal_project_row(build_year_month(2026, Month::July), None, &[10]),
+        ];
+
+        let result = count_usages(&projects);
+
+        let usage = &result[&build_technology_id(10)];
+        assert_eq!(
+            usage.last_used,
+            Some((false, build_year_month(2023, Month::December)))
+        );
+        assert_eq!(usage.first_used, Some(build_year_month(2023, Month::July)));
+    }
+
+    #[test]
+    fn count_usages_returns_no_dates_when_only_personal_projects_use_technology() {
+        let projects = [build_personal_project_row(
+            build_year_month(2026, Month::July),
+            None,
+            &[10],
+        )];
+
+        let result = count_usages(&projects);
+
+        let usage = &result[&build_technology_id(10)];
+        assert_eq!(usage.count, 1);
+        assert_eq!(usage.last_used, None);
+        assert_eq!(usage.first_used, None);
     }
 
     #[test]
@@ -779,6 +870,24 @@ mod tests {
         );
 
         let result = rank_used_technologies(vec![&started_early, &started_late]);
+
+        assert_eq!(get_names(&result), ["B", "A"]);
+    }
+
+    #[test]
+    fn rank_used_technologies_puts_personal_only_last_when_counts_are_equal() {
+        let personal_only = build_used("A", Category::Language, build_personal_only_usage(1));
+        let professional = build_used(
+            "B",
+            Category::Language,
+            build_usage(
+                1,
+                (false, build_year_month(2022, Month::June)),
+                build_year_month(2022, Month::June),
+            ),
+        );
+
+        let result = rank_used_technologies(vec![&personal_only, &professional]);
 
         assert_eq!(get_names(&result), ["B", "A"]);
     }

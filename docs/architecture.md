@@ -1,7 +1,6 @@
 # 構成（決定事項）
 
 移植を始める前に決めた最終構成。**実装前のスペックであり、実装そのものではない。**
-ここに書かれた構造に沿って、コードはオーナーが自分で書く。
 
 ## 全体像
 
@@ -25,10 +24,10 @@ portfolio-rs/
 ├── Cargo.toml
 ├── build.rs                  # Tailwind をビルド時に実行する
 ├── rust-toolchain.toml
-├── Dockerfile                # Cloud Run 向け multi-stage
-├── .gitignore                # /target の行は必須（下記の理由参照）
-├── .dockerignore             # .gitignore を除外しないこと
-├── .github/workflows/ci.yml  # lint/ の静的解析を走らせる
+├── justfile                  # fmt / clippy / test / lint をまとめて走らせる
+├── Dockerfile                # （予定）Cloud Run 向け multi-stage
+├── .dockerignore             # （予定）.gitignore を除外しないこと
+├── .github/workflows/ci.yml  # fmt・clippy・test・lint/ の静的解析を走らせる
 ├── lint/                     # このリポジトリ独自の静的解析（cargo run -p lint）
 ├── docs/
 ├── app.css                   # Tailwind の入力（@theme のトークン）
@@ -37,16 +36,17 @@ portfolio-rs/
 │   ├── app.rs                # ルートレイアウト + トップページ + build_router()（共有の部品を app_context に登録する）
 │   ├── app/                  # ページ。ページごとに依存を解決する。読み込みはクエリサービスを直接呼び、書き込みはワークフローを呼ぶ
 │   │   ├── about.rs
-│   │   ├── works.rs
+│   │   ├── works.rs          # （予定）
 │   │   └── works/
-│   │       └── slug.rs
+│   │       └── slug.rs       # （予定）
+│   ├── site.rs               # サイト全体の定数（タイトル、説明文、言語など）
 │   ├── components/           # 共通コンポーネント
-│   ├── workflow/             # ワークフロー（書き込み）。コマンドを検証し、ドメインの関数を呼んで結果を返す。I/O はしない
+│   ├── workflow/             # （予定）ワークフロー（書き込み）。コマンドを検証し、ドメインの関数を呼んで結果を返す。I/O はしない
 │   ├── query_service/        # クエリサービス。DB から読んで表示用の型を作る（1 ファイル = 1 つの表示用の型）
 │   ├── domain/               # 案件・技術などのドメインの型（docs/domain-model.md）
 │   └── infrastructure/       # インメモリ DB と、v1 のデータの読み込み
-├── assets/                   # 旧 src/assets/ の画像
-├── content/                  # 作品の本文（content/<作品 ID>.md）
+├── assets/                   # 画像（favicon、ロゴなど）
+├── content/                  # （予定）作品の本文（content/<作品 ID>.md）
 └── data/
     └── v1.jsonc              # v1 の案件・技術・作品のデータ（ADR 0003）
 ```
@@ -209,8 +209,8 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 3. 使い始めた時期（案件の開始月）が新しい順
 4. 名前順
 
-**個人開発は 2 と 3 で最も古い扱いにする。**（個人開発が期間を持つようになったので見直す。未決）
-件数には含めるが、同じ件数どうしの比較では実務とこのサイトを優先する。3 は「最近身に付けた技術ほど前に出す」ための基準で、
+**個人開発の期間は 2 と 3 に使わない。** 個人開発は件数には数えるが、時期は実務の案件だけで決める。
+個人開発でしか使っていない技術は、同じ件数の中で一番下に並ぶ。3 は「最近身に付けた技術ほど前に出す」ための基準で、
 これが無いと 26/06 で並ぶ Go が名前順で後ろに回る。
 
 ### 表示

@@ -69,27 +69,12 @@
   tokio-rs 製のサーバーレンダリング Rust フルスタックフレームワーク
 - **デプロイ先:** Google Cloud Run
 
-## コマンド
-
-```bash
-cargo run             # サーバーを起動（既定は 127.0.0.1:3000）
-topcoat dev           # 開発サーバー（ビルド + アセットバンドル + 監視 + ライブリロード）
-topcoat fmt           # view! マクロを含めて整形
-cargo clippy --all-targets -- -D warnings
-cargo run -p lint     # このリポジトリ独自の静的解析（lint/）。CI でも走る
-just check            # fmt（整形して書き換える）→ clippy → test → lint をまとめて走らせる（justfile）
-just cov              # 網羅率（nightly と cargo-llvm-cov が要る）
-```
-
-CLI は `cargo install topcoat-cli`、just は `cargo install just` で入れる。
-
 ## 最低限の注意点（詳細は docs/topcoat-notes.md）
 
 - **迷ったら crate 同梱のガイドを読む。**
   `~/.cargo/registry/src/*/topcoat-0.10.0/docs/` に機能ごとのガイドがある。
   破壊的変更は crate 直下の `CHANGELOG.md` に `[**breaking**]` で明示される
 - **`topcoat-cli` はライブラリと同じバージョンに揃える。** ずれると警告が出る
-- **`.gitignore` の `/target` を消さない。** Tailwind のクラス走査がこれに依存している
 - **`AssetBundle::load()` は実行ファイルの隣の `assets/` を読む。**
   バイナリとバンドルは必ず同じビルドから出す
 - **`topcoat::start` は `HOST` / `PORT` を見る。** 既定は `127.0.0.1:3000`
