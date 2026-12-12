@@ -2,6 +2,7 @@ mod checker;
 mod context;
 mod layer;
 mod naming;
+mod no_container_query;
 mod rules;
 mod use_tree;
 mod violation;
@@ -44,6 +45,7 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
         fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let file = syn::parse_file(&source).map_err(|error| format!("{}: {error}", path.display()))?;
     let relative = path.strip_prefix(root).unwrap_or(path);
+    let text_violations = no_container_query::check_text(relative, &source);
     let layer = get_layer(relative);
     let cx = Context {
         path: relative,
@@ -55,7 +57,9 @@ fn check_file(rules: &[Box<dyn Rule>], root: &Path, path: &Path) -> Result<Vec<V
     };
     let mut checker = Checker::new(rules, cx);
     checker.visit_file(&file);
-    Ok(checker.into_violations())
+    let mut violations = checker.into_violations();
+    violations.extend(text_violations);
+    Ok(violations)
 }
 
 fn main() -> ExitCode {
@@ -78,6 +82,15 @@ fn main() -> ExitCode {
                 eprintln!("構文を読めない: {error}");
                 return ExitCode::FAILURE;
             }
+        }
+    }
+
+    let css_path = Path::new("app.css");
+    match fs::read_to_string(root.join(css_path)) {
+        Ok(source) => violations.extend(no_container_query::check_text(css_path, &source)),
+        Err(error) => {
+            eprintln!("app.css を読めない: {error}");
+            return ExitCode::FAILURE;
         }
     }
 

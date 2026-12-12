@@ -216,7 +216,6 @@ v1 では空のままでよい。行が 1 つもないカテゴリは、見出�
 ## スタイリング
 
 - トークンとブレークポイントは `app.css` の `@theme` にある。記述は `max-md:` / `max-sm:` を使う
-- レスポンシブは **`@media` のみ**。`container-type` はどこにも付けない
 - 旧 `src/styles/global.css` から引き継ぐのは `@layer base` のベーススタイルだけ。
   `@theme` のトークンは `design.md` のものに置き換える
 - 引き継ぐベーススタイルに `scroll-behavior: smooth` が含まれる。
