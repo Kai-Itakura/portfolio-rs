@@ -198,20 +198,11 @@ v1 では空のままでよい。行が 1 つもないカテゴリは、見出�
 
 ## メタ情報（移行時に失ってはいけないもの）
 
-旧 `BaseLayout.astro` / `src/lib/constants.ts` にあるもの:
+旧 `BaseLayout.astro` のメタ情報は `src/components/base_layout.rs` の `head_meta` に移した。
+どのタグが出るかは同じファイルのテストが確かめる。特に 🔴 `google-site-verification` は、消すと Search Console の所有権確認が外れる。
 
-- `<title>` — `pageTitle ? "{pageTitle} | Kai Itakura" : "Kai Itakura"`
-- `description` / OG（`og:title` `og:description` `og:url` `og:site_name`
-  `og:type=website` `og:locale=ja_JP` `og:image` + width/height）
-- `twitter:card = summary_large_image`
-- `canonical`
-- 🔴 **`google-site-verification`** — Search Console の所有権確認。消すと確認が外れる
-- `favicon` / `apple-touch-icon`
-- サイトマップ（`<link rel="sitemap">`）。Topcoat の `sitemap` feature を使う
-- Google Analytics（`PUBLIC_GA_ID` が設定されているときだけ出力する）
-
-`site` URL（OG / canonical / sitemap の絶対 URL 用）は
-現在 `https://portfolio.itakai199969-e42.workers.dev`。Cloud Run 移行後に差し替える。
+サイトの URL（OG・canonical・サイトマップの絶対 URL）は `src/site.rs` の `BASE_URL`。Cloud Run に移したら差し替える。
+Google Analytics は、実行時に環境変数 `PUBLIC_GA_ID` があるときだけ出す。
 
 ## スタイリング
 

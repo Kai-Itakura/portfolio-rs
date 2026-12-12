@@ -4,7 +4,7 @@ use topcoat::{
     Result,
     asset::{AssetBundle, RouterBuilderAssetExt},
     icon::{IconData, icon, iconify},
-    router::{Router, RouterBuilderDiscoverExt, href, page},
+    router::{Router, RouterBuilderDiscoverExt, content::sitemap::Sitemap, href, page, route},
     view::{View, class, component, view},
 };
 
@@ -14,18 +14,26 @@ use crate::components::{
     work_card::work_card,
 };
 use crate::infrastructure::in_memory_db::InMemoryDb;
+use crate::site;
 
 const CHEVRON_RIGHT: IconData = iconify::iconify_icon!("lucide:chevron-right");
 
 pub fn build_router() -> Router {
     topcoat::router::module_router!()
         .discover()
+        .base_url(site::BASE_URL)
         .assets(AssetBundle::load().unwrap())
         .app_context(
             InMemoryDb::from_v1_data()
                 .unwrap_or_else(|error| panic!("data/v1.jsonc is invalid: {error}")),
         )
         .build()
+}
+
+/// 検索エンジン向けのサイトマップ。ページを足したら、ここにも足す
+#[route(GET "./sitemap.xml")]
+async fn sitemap() -> Result<Sitemap> {
+    Ok(Sitemap::new().url("/").url("/about"))
 }
 
 #[page]

@@ -222,7 +222,6 @@ topcoat::router::request::{parts, method, uri, version, headers, content_type, e
 ## feature
 
 一覧は crate の `Cargo.toml` の `[features]` にある。このプロジェクトで有効にしているものは、リポジトリの `Cargo.toml` を見る。
-今後の候補は、サイトマップを使うなら **`sitemap`**。
 
 ## 未実装 — 自分で埋める必要があるもの
 
