@@ -203,8 +203,8 @@ topcoat::router::request::{parts, method, uri, version, headers, content_type, e
 
 ## ランタイム（`runtime` feature）
 
-**このポートフォリオでは使わない**（`design.md` のとおりクライアント状態がゼロのため）。
-記録だけ残す。
+このポートフォリオでは `Cargo.toml` でこの feature を外している（`design.md` のとおりクライアント状態がゼロのため）。
+外したまま使おうとするとコンパイルが通らない。記録だけ残す。
 
 - `$(...)` は**ランタイム式**。`expr!` マクロの糖衣。サーバーで 1 回評価して初期 HTML を作り、
   等価な JavaScript がページと一緒に配られてブラウザで再実行される

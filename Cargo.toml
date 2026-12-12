@@ -11,10 +11,21 @@ chrono = { version = "0.4.45", default-features = false }
 jsonc-parser = { version = "0.34.0", features = ["serde"] }
 serde = { version = "1.0.229", features = ["derive"] }
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros"] }
-topcoat = { version = "0.10.0", features = [
-  "icon-iconify",
-  "tailwind",
+# 既定の feature から `runtime` だけを外す。ブラウザ側で動く `$(...)` 式やシグナルを書けなくするため
+topcoat = { version = "0.10.0", default-features = false, features = [
+  "asset",
+  "compression",
+  "cookie",
+  "discover",
+  "font",
   "font-fontsource",
+  "icon",
+  "icon-iconify",
+  "router",
+  "serve",
+  "session",
+  "tailwind",
+  "view",
 ] }
 ulid = "3.0.0"
 
