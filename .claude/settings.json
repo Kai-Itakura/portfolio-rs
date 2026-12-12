@@ -5,9 +5,16 @@
         "source": "github",
         "repo": "cursor/plugins"
       }
+    },
+    "kai-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "Kai-Itakura/plugins"
+      }
     }
   },
   "enabledPlugins": {
-    "pstack@cursor-plugins": true
+    "pstack@cursor-plugins": true,
+    "pstack-ja@kai-plugins": true
   }
 }
