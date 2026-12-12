@@ -14,7 +14,10 @@ test:
 lint:
     cargo run -p lint
 
-check: fmt clippy test lint
+cli-version:
+    scripts/check-topcoat-cli-version.sh
+
+check: fmt clippy test lint cli-version
 
 cov:
     cargo +nightly llvm-cov --branch --summary-only

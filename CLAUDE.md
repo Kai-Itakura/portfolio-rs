@@ -73,4 +73,3 @@
 - **迷ったら crate 同梱のガイドを読む。**
   `~/.cargo/registry/src/*/topcoat-0.10.0/docs/` に機能ごとのガイドがある。
   破壊的変更は crate 直下の `CHANGELOG.md` に `[**breaking**]` で明示される
-- **`topcoat-cli` はライブラリと同じバージョンに揃える。** ずれると警告が出る

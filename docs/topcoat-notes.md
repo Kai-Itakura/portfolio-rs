@@ -48,14 +48,11 @@ topcoat-cookie-0.10.0/   topcoat-mail-0.10.0/   topcoat-ui-0.10.0/
 
 **`topcoat new` は存在しない。** 手で組む。雛形は `docs/getting_started.md` にある。
 
-### 🔴 CLI とライブラリのバージョンを揃える
+### 🔴 版を上げるとき
 
-`topcoat-cli` はライブラリと同じバージョン番号で公開されている。
-**両方 0.10.0 に揃えること。** ずれると CLI が警告を出す。
-`Cargo.toml` の `[dependencies]` と `[build-dependencies]` の 2 箇所も同じ版にする。
+CLI とライブラリの版が同じかは `scripts/check-topcoat-cli-version.sh`（CI と `just cli-version`）が確かめる。
+上げるときは `Cargo.toml` の `[dependencies]` と `[build-dependencies]` の 2 箇所を同じ版にする。
 `0.x` 系の `"0.9.0"` は 0.10 への更新を許可しないので、`cargo update` だけでは上がらない。
-バンドラはコンパイル済みバイナリを走査する仕組みなので、走査側と埋め込み側で
-想定が食い違うと壊れる。
 
 ## CLI
 
