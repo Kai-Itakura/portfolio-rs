@@ -1,9 +1,20 @@
 use crate::domain::project::year_month::YearMonth;
 
 pub enum Period {
-    Past { start: YearMonth, end: YearMonth },
-    Ongoing { start: YearMonth },
+    /// `_checked` があるので、`Period::from_dates` の外では作れない
+    Past {
+        start: YearMonth,
+        end: YearMonth,
+        _checked: Checked,
+    },
+    Ongoing {
+        start: YearMonth,
+    },
 }
+
+/// `Period::from_dates` が終了月を検査したことの印。
+/// 中身が非公開なので、このモジュールの外では作れない
+pub struct Checked(());
 
 #[derive(Debug)]
 pub enum PeriodError {
@@ -14,7 +25,11 @@ impl Period {
     pub fn from_dates(start: YearMonth, end: Option<YearMonth>) -> Result<Self, PeriodError> {
         match end {
             Some(end) if end < start => Err(PeriodError::EndBeforeStart),
-            Some(end) => Ok(Self::Past { start, end }),
+            Some(end) => Ok(Self::Past {
+                start,
+                end,
+                _checked: Checked(()),
+            }),
             None => Ok(Self::Ongoing { start }),
         }
     }

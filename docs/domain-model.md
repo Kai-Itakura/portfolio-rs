@@ -292,7 +292,7 @@ getTimeline   : InMemoryDb -> Timeline
 | 1 つの個人開発に作品は 1 つまで | 型（`Option<Work>`） |
 | 別システムから消えた案件は公開しない | 型（`Publication` の 1 つの状態）と関数（`publish`） |
 | 月は 1 月〜12 月のどれか | 型（`Month` は 12 個の値だけを持つ。コードでは `chrono::Month`） |
-| 終了月は開始月より前にならない | 関数（`periodFromDates`）。`Period::Past { .. }` と直接書くと検査を通らない |
+| 終了月は開始月より前にならない | 関数（`periodFromDates`）と型。`Past` は `periodFromDates` の外では作れない（コードでは中身が非公開の印 `Checked` を持つ） |
 | 消せるのは別システムから消えた案件だけ | 関数（`ensureDeletable`）。保存を担う側が消す前に呼ぶ |
 | 別システムから消えた案件には作品を足せない | 関数（`addWork`） |
 | 技術の名前が重複しない | 未決。1 つの `Technology` では検査できない、一覧全体の規則 |

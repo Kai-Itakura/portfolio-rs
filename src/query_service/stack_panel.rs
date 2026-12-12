@@ -99,7 +99,7 @@ fn fetch_published_projects(db: &InMemoryDb) -> Vec<StackPanelProjectRow> {
                 return None;
             }
             let (start, end) = match *period {
-                Period::Past { start, end } => (start, Some(end)),
+                Period::Past { start, end, .. } => (start, Some(end)),
                 Period::Ongoing { start } => (start, None),
             };
             Some(StackPanelProjectRow {
