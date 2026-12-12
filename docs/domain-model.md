@@ -199,6 +199,10 @@ data PublishError =
 data DeleteError =
     NotRemovedUpstream
 
+// ensureDeletable が返す印。ensureDeletable の外では作れない
+data Deletable =
+    id: ProjectId
+
 data AddWorkError =
     RemovedUpstream
     OR AlreadyHasWork
@@ -244,7 +248,7 @@ technologyIdFrom   : Ulid -> TechnologyId
 publish            : Project<K> -> Result<Project<K>, PublishError>
 unpublish          : Project<K> -> Project<K>
 markRemovedUpstream: Project<K> -> Project<K>
-ensureDeletable    : Project<K> -> Result<(), DeleteError>
+ensureDeletable    : Project<K> -> Result<Deletable, DeleteError>
 addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddWorkError>
 ```
 
@@ -258,7 +262,8 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
   すでに作品があれば `AlreadyHasWork` で失敗する（この順に検査する）。
   公開していない個人開発にも足せる。作品は、個人開発を公開するまで見えない
 - `ensureDeletable` は、別システムから消えた案件でなければ `NotRemovedUpstream` で失敗する。
-  実際に消すのは保存を担う側で、消す前に必ずこれを通す
+  成功すると、消してよいと確かめた印 `Deletable`（案件の ID を持つ）を返す。`Deletable` はこの関数の外では作れない。
+  実際に消すのは保存を担う側で、削除は ID ではなく `Deletable` を受け取る
 - どれも純粋な関数。失敗すると渡した値は返らないが、失敗したものは保存し直さないので困らない
 
 ### 表示のための計算（クエリサービス）
@@ -293,7 +298,7 @@ getTimeline   : InMemoryDb -> Timeline
 | 別システムから消えた案件は公開しない | 型（`Publication` の 1 つの状態）と関数（`publish`） |
 | 月は 1 月〜12 月のどれか | 型（`Month` は 12 個の値だけを持つ。コードでは `chrono::Month`） |
 | 終了月は開始月より前にならない | 関数（`periodFromDates`）と型。`Past` は `periodFromDates` の外では作れない（コードでは中身が非公開の印 `Checked` を持つ） |
-| 消せるのは別システムから消えた案件だけ | 関数（`ensureDeletable`）。保存を担う側が消す前に呼ぶ |
+| 消せるのは別システムから消えた案件だけ | 関数（`ensureDeletable`）と型。削除は `ensureDeletable` しか作れない `Deletable` を受け取る |
 | 別システムから消えた案件には作品を足せない | 関数（`addWork`） |
 | 技術の名前が重複しない | 未決。1 つの `Technology` では検査できない、一覧全体の規則 |
 
