@@ -72,8 +72,6 @@ pub fn get_stack_panel(db: &InMemoryDb) -> StackPanel {
     to_stack_panel(&projects, technologies)
 }
 
-// ---- I/O: DB から読む ----
-
 fn fetch_published_projects(db: &InMemoryDb) -> Vec<StackPanelProjectRow> {
     let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
     projects
@@ -113,8 +111,6 @@ fn fetch_technologies(db: &InMemoryDb) -> Vec<StackPanelTechnologyRow> {
         })
         .collect()
 }
-
-// ---- 計算: 読んだ値から表示用の値を作る ----
 
 fn to_stack_panel(
     projects: &[StackPanelProjectRow],

@@ -37,8 +37,6 @@ pub fn get_timeline(db: &InMemoryDb) -> Timeline {
     to_timeline(rows)
 }
 
-// ---- I/O: DB から読む ----
-
 /// 公開中の案件を読む。登録されていない技術の ID は飛ばす
 fn fetch_timeline_rows(db: &InMemoryDb) -> Vec<TimelineRow> {
     let projects = db.projects.read().unwrap_or_else(PoisonError::into_inner);
@@ -75,8 +73,6 @@ fn to_timeline_row<K: ProjectKind>(
             .collect(),
     })
 }
-
-// ---- 計算: 読んだ値から表示用の値を作る ----
 
 fn to_timeline(rows: Vec<TimelineRow>) -> Timeline {
     Timeline {
