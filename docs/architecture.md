@@ -144,22 +144,12 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 **数えるのは公開している案件だけ。** どの案件を公開するかはこのサイトが決め、公開していない案件は
 年表にも使用件数にも出ない。作品は数えない。
 
-読み取りは `Project` 集約を経由しない。QueryService が表示用のデータを返し、並び順もそこで決める。
-`Project` の `tech_stack` は技術 ID の集合（`HashSet`）で、順序を持たない。
-`Project` 集約は、別システムから届く項目と、このサイトが決める公開状態・作品を合わせ持つ。
 型の設計は [`domain-model.md`](domain-model.md) を見ること。
 
 ### カテゴリ
 
 別システムと同じ 5 カテゴリで持ち、5 つともパネルに出す。カテゴリは固定。
-
-| カテゴリ | パネル | 今のデータで入るもの |
-| --- | --- | --- |
-| 言語 | 表示する | TypeScript, Go, Node.js, JavaScript, Rust, SQL |
-| ライブラリ・フレームワーク | 表示する | React, Next.js, Tailwind CSS, React Router v7, Topcoat, NestJS, Prisma |
-| DB | 表示する | MySQL, PostgreSQL |
-| インフラ・開発ツール | 表示する | Docker, AWS, GitHub Actions, Kubernetes |
-| 業務ツール | 表示する | （v1 は空。別システムの API から届く） |
+カテゴリの順番と表示名は `src/query_service/stack_panel.rs` の `CATEGORIES` と `to_category_name` にある。
 
 分類で迷ったものの扱い: SQL / Node.js は言語、Tailwind CSS と Prisma は
 ライブラリ・フレームワーク。別システムに出した指示ではカテゴリ名が「フレームワーク」なので、
@@ -180,37 +170,16 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 外したものや、本文から足し引きしたものを連携後にどう再現するかは、
 システム連携ができた時点で決める。
 
-### 案件（2026-09-30 時点・10 件）
-
-この表の技術スタックは古く、見直す予定。個人開発も期間を持つことになったので、
-「x 個人開発（期間なし）」の行と #0 の分け方も見直しの対象になる。カテゴリはいまの 5 つで正しい。
-
-| # | 期間 | 案件 | 技術 |
-| --- | --- | --- | --- |
-| 0 | 22/06〜22/12 | デジハリ（卒業制作ほか） | JavaScript, HTML, Sass |
-| 1 | 23/01〜23/06 | 自己学習・ポートフォリオ | TypeScript, Next.js, Sass, React |
-| 2 | 23/07〜23/07 | エンタメ Web サイト運用 | TypeScript, Next.js, Sass, CSS, AWS, GitHub Actions |
-| 3 | 23/08〜23/10 | 食品 toC EC 改修 | JavaScript, HTML, CSS |
-| 4 | 23/11〜25/02 | デジタル教科書 新機能開発 | TypeScript, Node.js |
-| 5 | 25/03〜25/09 | toB EC リプレイス | TypeScript, Node.js, Tailwind CSS, AWS, Docker, MySQL |
-| 6 | 25/08〜25/09 | 自社サイトリプレイス | TypeScript, Sass, React, React Router v7, Docker |
-| 7 | 26/01〜現在 | 工場生産管理システム | Go, TypeScript, React, React Router v7, PostgreSQL, Docker, Kubernetes, AWS, GitHub Actions |
-| x | 期間なし | 個人開発 | TypeScript, Go, React, Next.js, NestJS, Docker, Prisma, AWS, SQL, PostgreSQL |
-| 9 | 26/07〜現在 | このサイト | Rust, Topcoat, Tailwind CSS |
-
-このサイトの Cloud Run は、デプロイした時点で足す。
+このサイトの Cloud Run は、デプロイした時点で技術に足す。
 
 ### 並び順
 
-カテゴリの中で、次の順に比べる。
+比べ方は `src/query_service/stack_panel.rs` の `rank_used_technologies` にある
+（件数、最後に使った時期、使い始めた時期、名前の順）。
 
-1. 件数が多い順
-2. 最後に使った時期（案件の終了月）が新しい順
-3. 使い始めた時期（案件の開始月）が新しい順
-4. 名前順
-
-**個人開発の期間は 2 と 3 に使わない。** 個人開発は件数には数えるが、時期は実務の案件だけで決める。
-個人開発でしか使っていない技術は、同じ件数の中で一番下に並ぶ。3 は「最近身に付けた技術ほど前に出す」ための基準で、
+**個人開発の期間は時期の比較に使わない。** 個人開発は件数には数えるが、時期は実務の案件だけで決める。
+個人開発でしか使っていない技術は、同じ件数の中で一番下に並ぶ。
+「使い始めた時期」は「最近身に付けた技術ほど前に出す」ための基準で、
 これが無いと 26/06 で並ぶ Go が名前順で後ろに回る。
 
 ### 表示
@@ -218,18 +187,8 @@ v1 は案件と技術を `data/v1.jsonc` に書いて起動時にインメモリ
 - パネルの中で 5 カテゴリを**縦に 1 列**に積み、各カテゴリの中は**2 列**で並べる。860px 以下ではカテゴリの中も 1 列
 - **トップは各カテゴリ上位 4 件まで**、`/about` は全件。2 列で並べるので、トップは偶数件にして行を埋める。
   トップは見出しの右に「4 / 9」のように全体の何件中何件かを出し、`/about` に続きがあることを示す
-- ゲージは 7 マスで全カテゴリ共通。カテゴリごとに最大値を変えると、DB の 1 件が満タンに見えるため
-- マスの数は `件数 × 7 ÷ 全カテゴリで最も多い件数` を切り上げる。1 件でも必ず 1 マス以上点く
-
-上の案件データでの結果は次のとおり（太字がトップに出るもの）。
-
-| カテゴリ | 並び（件数） |
-| --- | --- |
-| 言語 | **TypeScript 7 → Go 2 → Node.js 2 → JavaScript 2** → Rust 1 → SQL 1 |
-| ライブラリ・フレームワーク | **React 4 → Next.js 3 → Tailwind CSS 2 → React Router v7 2** → Topcoat 1 → NestJS 1 → Prisma 1 |
-| DB | **PostgreSQL 2 → MySQL 1** |
-| インフラ・開発ツール | **Docker 4 → AWS 4 → GitHub Actions 2 → Kubernetes 1** |
-| 業務ツール | （v1 は空。API と連携してから出る） |
+- ゲージの最大値は全カテゴリ共通にする。カテゴリごとに最大値を変えると、DB の 1 件が満タンに見えるため。
+  マスの数の計算は `stack_panel.rs` の `to_gauge` にある
 
 業務ツールは 2026-10-17 にパネルへ出すと決めた。データは別システムの API から届くので、
 v1 では空のままでよい。行が 1 つもないカテゴリは、見出しごと隠す（データが届けば自然に出る）。
@@ -256,10 +215,7 @@ v1 では空のままでよい。行が 1 つもないカテゴリは、見出�
 
 ## スタイリング
 
-- トークン（色 9 / フォント 2 / 角丸 3 / ブレークポイント 2）は [`design.md`](design.md) にある。
-  `@theme` の中身はあの表がそのまま入る
-- ブレークポイントは **860px / 620px**。`@theme` で `--breakpoint-md` / `--breakpoint-sm` を
-  上書きして、記述は `max-md:` / `max-sm:` のまま使う
+- トークンとブレークポイントは `app.css` の `@theme` にある。記述は `max-md:` / `max-sm:` を使う
 - レスポンシブは **`@media` のみ**。`container-type` はどこにも付けない
 - 旧 `src/styles/global.css` から引き継ぐのは `@layer base` のベーススタイルだけ。
   `@theme` のトークンは `design.md` のものに置き換える

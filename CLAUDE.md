@@ -42,7 +42,7 @@
 
 - **[`docs/architecture.md`](docs/architecture.md)** — 移行後の構成（決定事項）。
   ディレクトリ構成、ルーティング表、移植するコンポーネント一覧、作品データの扱い、
-  失ってはいけないメタ情報、デプロイ要件、移植ついでに直すデザイン上の問題
+  失ってはいけないメタ情報、デプロイ要件
 - **[`docs/design.md`](docs/design.md)** — 見た目の仕様（決定事項）。
   トークン（色・フォント・角丸・ブレークポイント）、共通コンポーネント、
   ルート別のレイアウトと SP での差分、画像比率
@@ -54,8 +54,7 @@
 - **[`docs/adr/`](docs/adr/)** — 設計判断の記録（ADR）
 
 **ドメインのコードは『Domain Modeling Made Functional』（Scott Wlaschin）の考え方に従う。**
-型（データ）と関数（振る舞い）を分け、関数はできるだけ純粋にする。`&mut self` で書き換えず、
-値を受け取って新しい値を返す。
+型（データ）と関数（振る舞い）を分け、関数はできるだけ純粋にする。
 
 **コードを書くとき・レビューするときは、[Google の Rust スタイルガイド](https://google.github.io/styleguide/rustguide.html) を確認すること。**
 
@@ -75,6 +74,3 @@
   `~/.cargo/registry/src/*/topcoat-0.10.0/docs/` に機能ごとのガイドがある。
   破壊的変更は crate 直下の `CHANGELOG.md` に `[**breaking**]` で明示される
 - **`topcoat-cli` はライブラリと同じバージョンに揃える。** ずれると警告が出る
-- **`AssetBundle::load()` は実行ファイルの隣の `assets/` を読む。**
-  バイナリとバンドルは必ず同じビルドから出す
-- **`topcoat::start` は `HOST` / `PORT` を見る。** 既定は `127.0.0.1:3000`

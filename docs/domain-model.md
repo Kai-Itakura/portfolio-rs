@@ -237,7 +237,6 @@ technologyIdFrom   : Ulid -> TechnologyId
 - `periodFromDates` は、終了月が無ければ `Ongoing`、あれば `Past` を返す。
   終了月が開始月より前なら `EndBeforeStart` で失敗する
 - 種類は別システムのデータをそのまま使うので、期間から種類を導く関数は持たない
-- コードでは `Period::from_dates`、`From<Ulid> for ProjectId`、`From<Ulid> for TechnologyId`
 
 ### 案件の状態を変える（このサイトが持つ項目だけ）
 
@@ -249,9 +248,8 @@ ensureDeletable    : Project<K> -> Result<(), DeleteError>
 addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddWorkError>
 ```
 
-- 公開状態の関数は、どの種類 `K` にも 1 度だけ書く（コードでは `impl<K: ProjectKind> Project<K>`）
-- `addWork` は `Project<Personal>` だけが受け取る（コードでは `impl Project<Personal>`）。
-  実務の案件に作品を足す呼び出しは、型の上で書けない
+- 公開状態の関数は、どの種類 `K` にも 1 度だけ書く
+- `addWork` は `Project<Personal>` だけが受け取る。実務の案件に作品を足す呼び出しは、型の上で書けない
 
 - `publish` は、別システムから消えた案件なら `RemovedUpstream` で失敗する
 - `unpublish` は、公開している案件を非公開にする。消えた案件はそのまま
@@ -261,16 +259,12 @@ addWork            : Work -> Project<Personal> -> Result<Project<Personal>, AddW
   公開していない個人開発にも足せる。作品は、個人開発を公開するまで見えない
 - `ensureDeletable` は、別システムから消えた案件でなければ `NotRemovedUpstream` で失敗する。
   実際に消すのは保存を担う側で、消す前に必ずこれを通す
-- どれも純粋な関数。コードでは `self` を受け取り、新しい `Project` を返すメソッドにする（`&mut self` で書き換えない）。
-  失敗すると渡した値は返らないが、失敗したものは保存し直さないので困らない。
-  `ensureDeletable` は何も変えないので `&self` を受け取る
+- どれも純粋な関数。失敗すると渡した値は返らないが、失敗したものは保存し直さないので困らない
 
 ### 表示のための計算（クエリサービス）
 
 ドメインの外の `src/query_service/` に置く。DB（v1 はインメモリ DB）から読み、表示用の型を返す。
-状態は変えず、結果は保存しない。DB を受け取り、表示用の型をそのまま返す。
-ページから直接呼ぶ。ワークフローは通さない（ワークフローは書き込みだけを扱う）。
-1 つのページで複数のクエリサービスを使うときも、組み合わせはページでやる。
+結果は保存しない。置き方と呼び方の決まりは `lint/src/rules/` の `layer-dependencies` と `query-service-*` が見張っている。
 
 ```
 getStackPanel : InMemoryDb -> StackPanel
@@ -278,20 +272,12 @@ getTimeline   : InMemoryDb -> Timeline
 ```
 
 - どちらも公開している案件だけを対象にする。作品も、持ち主の個人開発が公開しているときだけ見せる
-- `getStackPanel` は案件だけを数え、作品は数えない。どの公開している案件にも使われていない技術は行にしない。
-  カテゴリは 5 つとも、決まった順（言語、ライブラリ・フレームワーク、DB、インフラ・開発ツール、業務ツール）で返す
-- `getTimeline` は開始月が新しい順に並べる。開始月が同じなら、継続中を先に、次に終了月が新しい順
+- `getStackPanel` は案件だけを数え、作品は数えない
 - 件数とゲージは、保存した写しから表示のたびに計算する。保存すると元のデータと食い違う余地が生まれ、
   ゲージは最大値が変わるたびに全行が変わるため
-- ゲージは 7 マス。全カテゴリで最も多い件数を 7 マスとし、`件数 × 7 ÷ 最大件数` を切り上げる（1 件でも 1 マス以上点く）
-- `getTimeline` は、期間を表示用の文字列にして返す。終わった案件は `2023.01 - 2023.06（6ヶ月）`、継続中は `2026.07 - 現在`。
-  長さは開始月と終了月を両方含めて数え、12 ヶ月以上は「1年4ヶ月」、割り切れるときは「1年」と書く。
-  ページはドメインの `YearMonth` を使えないため、日付の整形もクエリサービスでする
-- カテゴリの表示名（「言語」など）は `getStackPanel` が付ける。ページはドメインの `Category` を使えないため
-
-表示用の型（`StackPanel`、`StackPanelCategory`、`StackPanelRow`、`Timeline`、`TimelineItem`）は、
-それぞれのクエリサービスのファイルに置く。
-件数・ゲージ・並び順の規則は [`architecture.md`](architecture.md) の「使用技術（Stack パネル）」にある。
+- ページはドメインの型（`YearMonth`、`Category`）を使えないので、日付の整形とカテゴリの表示名はクエリサービスが付ける
+- 並び順・ゲージ・日付の書き方は、それぞれのファイル（`stack_panel.rs`、`timeline.rs`）のコードとテストにある。
+  決めた理由は [`architecture.md`](architecture.md) の「使用技術（Stack パネル）」と [`design.md`](design.md) の `/about` にある
 
 ## 不変条件のありか
 

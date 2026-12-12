@@ -46,12 +46,6 @@ topcoat-cookie-0.10.0/   topcoat-mail-0.10.0/   topcoat-ui-0.10.0/
 
 ## セットアップ
 
-```bash
-cargo add topcoat
-cargo add tokio --features rt-multi-thread,macros
-cargo install topcoat-cli        # dev サーバー / アセットバンドル / fmt / UI
-```
-
 **`topcoat new` は存在しない。** 手で組む。雛形は `docs/getting_started.md` にある。
 
 ### 🔴 CLI とライブラリのバージョンを揃える
@@ -65,27 +59,8 @@ cargo install topcoat-cli        # dev サーバー / アセットバンドル /
 
 ## CLI
 
-```bash
-topcoat dev             # ビルド + アセットバンドル + 監視 + 再起動
-topcoat fmt             # view! マクロの中まで整形
-topcoat asset list      # バイナリに埋まっているアセットのパス一覧
-topcoat asset bundle    # アセットをディレクトリに書き出す
-topcoat asset clean     # バンドルとビルドキャッシュを削除
-topcoat ui init         # UI コンポーネントの導入準備
-topcoat ui add <name>   # 既成 UI コンポーネントをプロジェクトにコピー
-topcoat ui list         # レジストリのコンポーネントと導入状況
-topcoat ui remove       # 追加した UI コンポーネントを削除
-```
-
-`cargo topcoat ...` としても呼べる。
-
-- `dev` / `asset bundle` は `--bin` / `-p` / `-r` / `--profile` を取る（`cargo build` と同じ）
-- `asset bundle` は `-o, --out <DIR>` で出力先を変えられる
-- `fmt` は `--stdin` と `--macros <名前リスト>` を取る。0.10.0 で `--check`（整形せず差分の有無だけ見る。CI 向け）と
-  `--rustfmt`（先に rustfmt をかける）が増えた
-- `topcoat --version` でバージョンを確かめられる（0.10.0）
-- ページに `topcoat::dev::script()` があると `dev` がライブリロードする。
-  ターミナルで `r` を押すと手動リビルド
+コマンドと引数は `topcoat --help` で見る。
+ページに `topcoat::dev::script()` があると `topcoat dev` がライブリロードする。
 
 ## ポート
 
@@ -247,49 +222,10 @@ topcoat::router::request::{parts, method, uri, version, headers, content_type, e
   `link` を使ったリンクだけが対象のオプトインで、普通の `<a>` の挙動は変わらない。
   このサイトのヘッダーは普通の `<a>` なので、CSS だけのドロワーには影響しない
 
-## feature 一覧（0.10.0）
+## feature
 
-```
-default = asset compression cookie discover font icon router runtime serve session view
-その他 = alpine-ajax anyhow datastar font-fontsource fs htmx icon-iconify mail mail-smtp
-         multipart sitemap sse tailwind tower ui websocket
-full    = 全部
-```
-
-0.10.0 で増減は無い。0.9.0 で `anyhow` と `fs` が増えた。`fs` はディレクトリをそのまま配信する
-`DirectoryRoute` / `.serve_dir()` / `.public_dir()`（#424）のためのもの。
-
-このプロジェクトで有効にしているのは **`tailwind`**・**`icon-iconify`**・**`font-fontsource`**。
+一覧は crate の `Cargo.toml` の `[features]` にある。このプロジェクトで有効にしているものは、リポジトリの `Cargo.toml` を見る。
 今後の候補は、サイトマップを使うなら **`sitemap`**。
-
-## 0.9.0 → 0.10.0 で変わったこと
-
-CHANGELOG に `[**breaking**]` は無い。このプロジェクトに関係しうる追加:
-
-| 変更 | 関係 |
-| --- | --- |
-| `module_param!`（#460） | `/works/{slug}` を作るときに使う |
-| クライアント側のナビゲーションとプリフェッチ（#465） | オプトインなので、使わなければ影響は無い |
-| `topcoat fmt --check` / `--rustfmt`（#482 / #456） | `--check` は CI で整形漏れを見つけるのに使える |
-| `topcoat dev` が `[package] default-run` を見る（#477）、`live!` のリロード修正（#481） | 開発サーバーの挙動の修正 |
-
-## 0.8.1 → 0.9.0 で変わったこと
-
-CHANGELOG の `[**breaking**]` は 4 件。このプロジェクトで影響しうるのは 1 件だけ。
-
-| 変更 | 影響 |
-| --- | --- |
-| `view!` の identity 指定が `#[key(...)]` / `cx.keyed(...)` に変わった（#410） | `view!` の中の `for` ループ（`work_card` のタグ）が該当しうる |
-| `Error` の clone が安価になった（#396） | `Error` を自前で実装していないので無し |
-| ブラウザランタイムの作り直し（#413） | ランタイムを使っていないので無し |
-
-breaking ではないが使えそうな追加:
-
-- **`.public_dir()` / `.serve_dir()`**（`fs` feature）— `asset!` を通さずに
-  ディレクトリを配信できる
-- **`client_ip(cx)`** と信頼するプロキシの設定（#425）— Cloud Run の背後で
-  クライアント IP が要るときに使う
-- `topcoat dev` の状態を保つホットリロード（#421）
 
 ## 未実装 — 自分で埋める必要があるもの
 
