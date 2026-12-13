@@ -19,11 +19,15 @@ pub async fn about() -> Result<impl View> {
             <h1>"About"</h1>
             <a href=(href!(super::home))>"home page"</a>
             suspense(
-                fallback: view! { <p class="px-[max(18px,3vw)] text-muted">"読み込み中…"</p> },
+                fallback: view! {
+                    <p class="px-[max(18px,3vw)] text-muted">"読み込み中…"</p>
+                },
                 timeline_section()
             )
             suspense(
-                fallback: view! { <p class="px-[max(18px,3vw)] text-muted">"読み込み中…"</p> },
+                fallback: view! {
+                    <p class="px-[max(18px,3vw)] text-muted">"読み込み中…"</p>
+                },
                 stack_section()
             )
         )
@@ -36,7 +40,9 @@ async fn timeline_section(cx: &Cx) -> Result<impl View> {
     Ok(view! {
         <section class="px-[max(18px,3vw)] py-[max(34px,4.4vw)]">
             <div class="mb-5.5 max-sm:mb-4">
-                <h2 class="text-[clamp(19px,2.2vw,26px)] font-semibold tracking-[-0.035em]">
+                <h2
+                    class="text-[clamp(19px,2.2vw,26px)] font-semibold tracking-[-0.035em]"
+                >
                     "Timeline"
                 </h2>
                 <p class="mt-1 text-[13.5px] tracking-normal text-muted">
@@ -58,8 +64,12 @@ async fn timeline_section(cx: &Cx) -> Result<impl View> {
                              before:shadow-[0_0_0_3px_var(--color-bg)]"
                         })
                     >
-                        <p class="font-mono text-[11.5px] text-accent">(item.period_label.as_str())</p>
-                        <p class="mt-0.5 text-[14px] tracking-normal">(item.title.as_str())</p>
+                        <p class="font-mono text-[11.5px] text-accent">
+                            (item.period_label.as_str())
+                        </p>
+                        <p class="mt-0.5 text-[14px] tracking-normal">
+                            (item.title.as_str())
+                        </p>
                         <p class="mt-0.5 text-[12.5px] tracking-normal text-muted">
                             (item.description.as_str())
                         </p>
@@ -79,7 +89,9 @@ async fn stack_section(cx: &Cx) -> Result<impl View> {
     Ok(view! {
         <section class="px-[max(18px,3vw)] py-[max(34px,4.4vw)]">
             <div class="mb-5.5 max-sm:mb-4">
-                <h2 class="text-[clamp(19px,2.2vw,26px)] font-semibold tracking-[-0.035em]">
+                <h2
+                    class="text-[clamp(19px,2.2vw,26px)] font-semibold tracking-[-0.035em]"
+                >
                     "Stack"
                 </h2>
                 <p class="mt-1 text-[13.5px] tracking-normal text-muted">

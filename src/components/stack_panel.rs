@@ -14,7 +14,10 @@ pub async fn stack_panel(panel: &StackPanel) -> Result<impl View> {
                 "$ grep -c -o -f tools.txt projects/*"
             </p>
             <div class="grid grid-cols-1 gap-8">
-                for category in panel.categories.iter().filter(|category| !category.rows.is_empty()) {
+                for category in panel
+                    .categories
+                    .iter()
+                    .filter(|category| !category.rows.is_empty()) {
                     <div>
                         <p
                             class="mb-2 flex items-baseline justify-between gap-3 border-b \
@@ -37,7 +40,9 @@ pub async fn stack_panel(panel: &StackPanel) -> Result<impl View> {
                                            py-2 text-[12.5px] max-sm:grid-cols-[104px_1fr_auto] \
                                            max-sm:text-[12px]"
                                 >
-                                    <span class="font-mono text-fg lowercase">(row.name.as_str())</span>
+                                    <span class="font-mono text-fg lowercase">
+                                        (row.name.as_str())
+                                    </span>
                                     <span class="flex gap-0.75" aria-hidden="true">
                                         for cell in 0..panel.gauge_size {
                                             <i
