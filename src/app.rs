@@ -4,28 +4,36 @@ use topcoat::{
     Result,
     asset::{AssetBundle, RouterBuilderAssetExt},
     icon::{IconData, icon, iconify},
-    router::{Router, RouterBuilderDiscoverExt, href, page},
+    router::{Router, RouterBuilderDiscoverExt, content::sitemap::Sitemap, href, page, route},
     view::{View, class, component, view},
 };
 
 use crate::components::{
     base_layout::base_layout,
-    button::{ButtonSize, ButtonVariant, button_variants},
+    button::{ButtonSize, ButtonVariant, build_button_class},
     work_card::work_card,
 };
 use crate::infrastructure::in_memory_db::InMemoryDb;
+use crate::site;
 
 const CHEVRON_RIGHT: IconData = iconify::iconify_icon!("lucide:chevron-right");
 
-pub fn router() -> Router {
+pub fn build_router() -> Router {
     topcoat::router::module_router!()
         .discover()
+        .base_url(site::BASE_URL)
         .assets(AssetBundle::load().unwrap())
         .app_context(
             InMemoryDb::from_v1_data()
                 .unwrap_or_else(|error| panic!("data/v1.jsonc is invalid: {error}")),
         )
         .build()
+}
+
+/// 検索エンジン向けのサイトマップ。ページを足したら、ここにも足す
+#[route(GET "./sitemap.xml")]
+async fn sitemap() -> Result<Sitemap> {
+    Ok(Sitemap::new().url("/").url("/about"))
 }
 
 #[page]
@@ -100,7 +108,7 @@ async fn hero() -> Result<impl View> {
             <div class="mt-6.5 flex flex-wrap gap-2.5 max-sm:mt-5.5 max-sm:gap-2">
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Primary, ButtonSize::Large),
+                        build_button_class(ButtonVariant::Primary, ButtonSize::Large),
                         "tracking-normal max-sm:flex-auto max-sm:justify-center",
                     ))
                     href="/works"
@@ -109,7 +117,7 @@ async fn hero() -> Result<impl View> {
                 </a>
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Ghost, ButtonSize::Large),
+                        build_button_class(ButtonVariant::Ghost, ButtonSize::Large),
                         "tracking-normal max-sm:flex-auto max-sm:justify-center",
                     ))
                     href=(href!(about::about))

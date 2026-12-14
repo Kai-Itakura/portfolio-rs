@@ -77,11 +77,11 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-pub fn load() -> Result<V1Data, LoadError> {
-    parse(V1_DATA)
+pub fn load_v1_data() -> Result<V1Data, LoadError> {
+    parse_v1_data(V1_DATA)
 }
 
-fn parse(text: &str) -> Result<V1Data, LoadError> {
+fn parse_v1_data(text: &str) -> Result<V1Data, LoadError> {
     let file: FileData = jsonc_parser::parse_to_serde_value(text, &Default::default())
         .map_err(|error| LoadError::Parse(error.to_string()))?;
 
@@ -105,8 +105,6 @@ fn parse(text: &str) -> Result<V1Data, LoadError> {
         projects,
     })
 }
-
-// ここから下は JSONC の形をそのまま受け取る型。ドメインの外にだけ置く。
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -177,8 +175,6 @@ struct WorkData {
     card_image: String,
     mock_up: String,
 }
-
-// ここから下は、受け取った値をドメインの型に変換する関数。
 
 fn convert_technology(data: TechnologyData) -> Result<Technology, LoadError> {
     Ok(Technology {

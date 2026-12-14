@@ -8,7 +8,7 @@ use topcoat::{
 
 use crate::{
     app,
-    components::button::{ButtonSize, ButtonVariant, button_variants},
+    components::button::{ButtonSize, ButtonVariant, build_button_class},
     site,
 };
 
@@ -57,7 +57,7 @@ pub async fn header() -> Result<impl View> {
             <span class="ml-auto flex items-center gap-2.5">
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Ghost, ButtonSize::Small),
+                        build_button_class(ButtonVariant::Ghost, ButtonSize::Small),
                         "max-md:hidden",
                     ))
                     href=(site::GITHUB_URL)
@@ -68,7 +68,7 @@ pub async fn header() -> Result<impl View> {
                     "GitHub"
                 </a>
                 <a
-                    class=(button_variants(ButtonVariant::Primary, ButtonSize::Small))
+                    class=(build_button_class(ButtonVariant::Primary, ButtonSize::Small))
                     href="#contact"
                 >
                     icon(data: MAIL, size: 14)
@@ -117,7 +117,7 @@ pub async fn header() -> Result<impl View> {
                 </a>
                 <a
                     class=(class!(
-                        button_variants(ButtonVariant::Primary, ButtonSize::Small),
+                        build_button_class(ButtonVariant::Primary, ButtonSize::Small),
                         "mt-2.5 justify-center",
                     ))
                     href="#contact"

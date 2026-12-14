@@ -13,6 +13,7 @@ jobs:
       - run: rustup toolchain install
       - run: cargo fmt --all --check
       - run: cargo install topcoat-cli@0.10.0 --locked
+      - run: scripts/check-topcoat-cli-version.sh
       - run: topcoat fmt --check src lint
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace

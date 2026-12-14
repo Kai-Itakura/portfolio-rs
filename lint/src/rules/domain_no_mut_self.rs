@@ -28,7 +28,7 @@ fn check_receiver(cx: &mut Context<'_>, sig: &Signature) {
         return;
     };
     if let ReceiverKind::Reference(_, _, Some(_)) = receiver.kind {
-        cx.report(
+        cx.report_violation(
             receiver.span(),
             "domain-no-mut-self",
             format!(
