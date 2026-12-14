@@ -57,7 +57,7 @@ fn to_timeline_row<K: ProjectKind>(
         return None;
     }
     let (start, end) = match project.period {
-        Period::Past { start, end } => (start, Some(end)),
+        Period::Past { start, end, .. } => (start, Some(end)),
         Period::Ongoing { start } => (start, None),
     };
     Some(TimelineRow {

@@ -42,9 +42,24 @@ pub enum PublishError {
 }
 
 #[derive(Debug)]
-#[expect(dead_code, reason = "ページとクエリサービスから使うまでの間")]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "ページとクエリサービスから使うまでの間")
+)]
 pub enum DeleteError {
     NotRemovedUpstream,
+}
+
+/// 消してよいと確かめた案件。`Project::ensure_deletable` の外では作れない。
+/// 保存を担う側の削除は、ID ではなくこれを受け取ることで、確かめずに消す呼び出しを書けなくする。
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "保存を担う側の削除から使うまでの間")
+)]
+pub struct Deletable {
+    pub id: ProjectId,
+    /// 中身が非公開なので、このモジュールの外では `Deletable` を作れない
+    _checked: (),
 }
 
 #[derive(Debug)]
@@ -108,12 +123,18 @@ impl<K: ProjectKind> Project<K> {
     }
 
     /// このサイトから消してよいかを確かめる。消してよいのは、別システムから消えた案件だけ。
-    #[expect(dead_code, reason = "ページとクエリサービスから使うまでの間")]
-    pub fn ensure_deletable(&self) -> Result<(), DeleteError> {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "ページとクエリサービスから使うまでの間")
+    )]
+    pub fn ensure_deletable(&self) -> Result<Deletable, DeleteError> {
         if self.publication != Publication::RemovedUpstream {
             return Err(DeleteError::NotRemovedUpstream);
         }
-        Ok(())
+        Ok(Deletable {
+            id: self.id,
+            _checked: (),
+        })
     }
 }
 
@@ -132,5 +153,51 @@ impl Project<Personal> {
             kind: Personal { work: Some(work) },
             ..self
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::Month;
+    use ulid::Ulid;
+
+    use super::*;
+    use crate::domain::project::year_month::YearMonth;
+
+    fn professional_project(publication: Publication) -> Project<Professional> {
+        let start = YearMonth {
+            year: 2025,
+            month: Month::March,
+        };
+        Project::new(
+            ProjectId::from(Ulid::from(1)),
+            String::new(),
+            String::new(),
+            Period::from_dates(start, None).unwrap(),
+            HashSet::new(),
+            publication,
+            Professional,
+        )
+    }
+
+    #[test]
+    fn ensure_deletable_returns_deletable_when_removed_upstream() {
+        let project = professional_project(Publication::RemovedUpstream);
+
+        let result = project.ensure_deletable();
+
+        let Ok(deletable) = result else {
+            panic!("expected Ok, got an error");
+        };
+        assert_eq!(deletable.id, ProjectId::from(Ulid::from(1)));
+    }
+
+    #[test]
+    fn ensure_deletable_fails_when_published() {
+        let project = professional_project(Publication::Published);
+
+        let result = project.ensure_deletable();
+
+        assert!(matches!(result, Err(DeleteError::NotRemovedUpstream)));
     }
 }
