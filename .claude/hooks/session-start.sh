@@ -1,6 +1,7 @@
 #!/bin/bash
-# クラウドセッションのコンテナは毎回まっさらなので、pstack のモデル設定と
-# プラグイン本体をここで戻す。ローカルの ~/.claude は自分で管理するので触らない。
+# クラウドセッションのコンテナは毎回まっさらなので、pstack のプラグイン本体をここで入れる。
+# モデル設定は .claude/rules/pstack-models.md にあり、Claude Code が直接読み込む。
+# ローカルの ~/.claude は自分で管理するので触らない。
 set -euo pipefail
 
 cd "${CLAUDE_PROJECT_DIR:-.}"
@@ -9,18 +10,8 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
 fi
 
-# 1. pstack のモデル設定。中身は /pstack:setup-pstack が決める。
-#    置き場所が ~/.claude/rules/ なのは pstack の Claude Code アダプタの指定で、
-#    CLAUDE.md や AGENTS.md に書くことは明示的に禁じられている。
-rule_src=".claude/pstack-models.md"
-rule_dst="$HOME/.claude/rules/pstack-models.md"
-if [ -f "$rule_src" ]; then
-  mkdir -p "$(dirname "$rule_dst")"
-  cp "$rule_src" "$rule_dst"
-fi
-
-# 2. プラグイン本体。.claude/settings.json の enabledPlugins は
-#    「入っていれば有効にする」だけで、clone と install は走らない。
+# プラグイン本体。.claude/settings.json の enabledPlugins は
+# 「入っていれば有効にする」だけで、clone と install は走らない。
 if ! command -v claude >/dev/null 2>&1; then
   exit 0
 fi
