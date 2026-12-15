@@ -1,20 +1,16 @@
 {
-  "extraKnownMarketplaces": {
-    "cursor-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "cursor/plugins"
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+          }
+        ]
       }
-    },
-    "kai-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "Kai-Itakura/plugins"
-      }
-    }
+    ]
   },
-  "enabledPlugins": {
-    "pstack@cursor-plugins": true,
-    "pstack-ja@kai-plugins": true
-  }
+  "enabledPlugins": {},
+  "extraKnownMarketplaces": {}
 }
