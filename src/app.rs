@@ -103,7 +103,7 @@ async fn hero() -> Result<impl View> {
                     "求職中 — Web アプリケーション / バックエンド / フロントエンド"
                 </dd>
                 <dt class="text-muted">"this site"</dt>
-                <dd>"Rust + Topcoat 0.9.0 on Cloud Run"</dd>
+                <dd>"Rust + Topcoat 0.10.0 on Cloud Run"</dd>
             </dl>
             <div class="mt-6.5 flex flex-wrap gap-2.5 max-sm:mt-5.5 max-sm:gap-2">
                 <a
