@@ -8,7 +8,10 @@ use topcoat::{
     view::{Child, Unescaped, View, component, view},
 };
 
-use crate::{components::header::header, site};
+use crate::{
+    components::{footer::footer, header::header},
+    site,
+};
 
 const FAVICON: Asset = asset!("assets/favicon.png");
 const APPLE_TOUCH_ICON: Asset = asset!("assets/apple-touch-icon.png");
@@ -61,6 +64,7 @@ pub async fn base_layout(
             >
                 header()
                 (child)
+                footer()
             </body>
         </html>
     })
