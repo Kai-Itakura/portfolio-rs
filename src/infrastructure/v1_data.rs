@@ -28,7 +28,16 @@ const V1_DATA: &str = include_str!("../../data/v1.jsonc");
 
 /// 作品の本文（Markdown）。`include_str!` はリテラルのパスしか受け付けないので、
 /// 作品 ID と `content/<作品 ID>.md` の対応をここに 1 行ずつ書く。
-const WORK_BODIES: &[(&str, &str)] = &[];
+const WORK_BODIES: &[(&str, &str)] = &[
+    (
+        "01MA2E40AH1PE2Z3G3E0HRVAQ1",
+        include_str!("../../content/01MA2E40AH1PE2Z3G3E0HRVAQ1.md"),
+    ),
+    (
+        "01MA2E40AH1PE2Z3G3E0HRVJEG",
+        include_str!("../../content/01MA2E40AH1PE2Z3G3E0HRVJEG.md"),
+    ),
+];
 
 /// 変換を終えた v1 のデータ。
 pub struct V1Data {
