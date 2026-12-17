@@ -18,7 +18,6 @@ use work::Work;
 use crate::domain::technology::technology_id::TechnologyId;
 
 /// 1 件の案件。種類 `K` は `Professional` か `Personal` のどちらか。
-#[expect(dead_code, reason = "ページとクエリサービスから使うまでの間")]
 pub struct Project<K: ProjectKind> {
     pub id: ProjectId,
     pub title: String,
