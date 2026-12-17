@@ -3,9 +3,10 @@ pub mod about;
 use topcoat::{
     Result,
     asset::{AssetBundle, RouterBuilderAssetExt},
+    context::{Cx, app_context},
     icon::{IconData, icon, iconify},
     router::{Router, RouterBuilderDiscoverExt, content::sitemap::Sitemap, href, page, route},
-    view::{View, class, component, view},
+    view::{View, class, component, suspense, view},
 };
 
 use crate::components::{
@@ -14,6 +15,7 @@ use crate::components::{
     work_card::work_card,
 };
 use crate::infrastructure::in_memory_db::InMemoryDb;
+use crate::query_service::works::get_works;
 use crate::site;
 
 const CHEVRON_RIGHT: IconData = iconify::iconify_icon!("lucide:chevron-right");
@@ -41,7 +43,12 @@ pub async fn home() -> Result<impl View> {
     Ok(view! {
         base_layout(
             hero()
-            works_section()
+            suspense(
+                fallback: view! {
+                    <p class="px-[max(18px,3vw)] text-muted">"読み込み中…"</p>
+                },
+                works_section()
+            )
         )
     })
 }
@@ -128,7 +135,8 @@ async fn hero() -> Result<impl View> {
 }
 
 #[component]
-async fn works_section() -> Result<impl View> {
+async fn works_section(cx: &Cx) -> Result<impl View> {
+    let works = get_works(app_context::<InMemoryDb>(cx));
     Ok(view! {
         <section class="px-[max(18px,3vw)] py-[max(34px,4.4vw)]">
             <div class="mb-5.5 flex items-end gap-4 max-sm:mb-4">
@@ -152,27 +160,22 @@ async fn works_section() -> Result<impl View> {
                 </a>
             </div>
             <div class="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-                work_card(
-                    href: "/works/portfolio",
-                    path: "works/portfolio",
-                    title: "Kai Itakura | Portfolio",
-                    description: "Jamstack 構成のポートフォリオ。microCMS の内容を静的生成で配信。",
-                    tags: &["Next.js", "TypeScript", "Sass", "microCMS"]
-                )
-                work_card(
-                    href: "/works/sixhelmets",
-                    path: "works/sixhelmets",
-                    title: "sixhelmets.co.,ltd.",
-                    description: "アパレルブランドのコーポレートサイト。XD で設計し、素の JS で実装。",
-                    tags: &["JavaScript", "Sass", "XD", "Illustrator"]
-                )
-                work_card(
-                    href: "/works/sugutabe",
-                    path: "works/sugutabe",
-                    title: "スグ食べ",
-                    description: "オーガニック食材の LP。ヒアリングから導線設計まで担当。",
-                    tags: &["jQuery", "HTML5", "CSS3", "Illustrator"]
-                )
+                for item in &works.items {
+                    let href = format!("/works/{}", item.id);
+                    let path = format!("works/{}", item.id);
+                    let tags: Vec<&str> = item
+                        .technologies
+                        .iter()
+                        .map(String::as_str)
+                        .collect();
+                    work_card(
+                        href: href.as_str(),
+                        path: path.as_str(),
+                        title: item.title.as_str(),
+                        description: item.description.as_str(),
+                        tags: tags.as_slice()
+                    )
+                }
             </div>
         </section>
     })

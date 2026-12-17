@@ -1,5 +1,3 @@
-#![cfg_attr(not(test), expect(dead_code, reason = "トップページから読むまでの間"))]
-
 use std::collections::HashMap;
 use std::sync::PoisonError;
 
@@ -21,7 +19,12 @@ pub struct WorksItem {
     pub title: String,
     pub description: String,
     pub technologies: Vec<String>,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "カードが画像を出すようになるまでの間")
+    )]
     pub card_image: String,
+    #[cfg_attr(not(test), expect(dead_code, reason = "作品詳細から使うまでの間"))]
     pub live_site: Option<String>,
 }
 

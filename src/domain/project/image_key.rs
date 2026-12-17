@@ -11,7 +11,6 @@ impl From<String> for ImageKey {
 
 impl ImageKey {
     /// 引き当てる側がキーの文字列を読むためのもの。
-    #[cfg_attr(not(test), expect(dead_code, reason = "トップページから読むまでの間"))]
     pub fn as_str(&self) -> &str {
         &self.0
     }
