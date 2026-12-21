@@ -30,6 +30,7 @@
   // 案件。kind: "professional" | "personal"
   // publication: "published" | "unpublished" | "removedUpstream"
   // period は YYYY-MM。period.end を省くと継続中。work は個人開発だけが持てる。
+  // work.slug は `/works/{スラッグ}` の URL になる。英小文字・数字・ハイフンだけで、作品どうしで重ねない。
   "projects": [
     {
       "id": "01MA2E40AH1PE2Z3G3E0HRTV83",
@@ -46,6 +47,7 @@
       "publication": "published",
       "work": {
         "id": "01MA2E40AH1PE2Z3G3E0HRVJEG",
+        "slug": "portfolio",
         "title": "Kai Itakura | Portfolio",
         "description": "Rust と Topcoat で書いた個人のポートフォリオ。Cloud Run にコンテナで載せる",
         "liveSite": null,
@@ -71,6 +73,7 @@
       "publication": "published",
       "work": {
         "id": "01MA2E40AH1PE2Z3G3E0HRVAQ1",
+        "slug": "stacx",
         "title": "StacX",
         "description": "業務中の学びを 1 分メモとして貯め、STAR フレームワークに肉付けして職務経歴書として出力する個人向けアプリ",
         "liveSite": null,

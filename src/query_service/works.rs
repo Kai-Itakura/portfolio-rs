@@ -123,6 +123,7 @@ mod tests {
     use crate::domain::project::period::Period;
     use crate::domain::project::project_id::ProjectId;
     use crate::domain::project::project_kind::{Professional, ProjectKind};
+    use crate::domain::project::slug::Slug;
     use crate::domain::project::work::Work;
     use crate::domain::project::year_month::YearMonth;
     use crate::domain::technology::category::Category;
@@ -140,15 +141,16 @@ mod tests {
     }
 
     fn build_work(n: u128, live_site: Option<&str>) -> Work {
-        Work::new(
-            WorkId::from(Ulid::from(n)),
-            format!("作品{n}"),
-            format!("作品{n}の説明"),
-            live_site.map(|url| url.to_string()),
-            format!("作品{n}の本文"),
-            ImageKey::from(format!("card-{n}")),
-            ImageKey::from(format!("mock-{n}")),
-        )
+        Work {
+            id: WorkId::from(Ulid::from(n)),
+            slug: Slug::from_text(&format!("work-{n}")).unwrap(),
+            title: format!("作品{n}"),
+            description: format!("作品{n}の説明"),
+            live_site: live_site.map(|url| url.to_string()),
+            body: format!("作品{n}の本文"),
+            card_image: ImageKey::from(format!("card-{n}")),
+            mock_up: ImageKey::from(format!("mock-{n}")),
+        }
     }
 
     fn build_project<K: ProjectKind>(

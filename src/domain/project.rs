@@ -3,6 +3,7 @@ pub mod period;
 pub mod project_id;
 pub mod project_kind;
 pub mod publication;
+pub mod slug;
 pub mod work;
 pub mod work_id;
 pub mod year_month;

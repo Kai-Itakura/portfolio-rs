@@ -16,6 +16,7 @@ use crate::domain::project::period::{Period, PeriodError};
 use crate::domain::project::project_id::ProjectId;
 use crate::domain::project::project_kind::{Personal, Professional};
 use crate::domain::project::publication::Publication;
+use crate::domain::project::slug::{Slug, SlugError};
 use crate::domain::project::work::Work;
 use crate::domain::project::work_id::WorkId;
 use crate::domain::project::year_month::YearMonth;
@@ -54,6 +55,8 @@ pub enum LoadError {
     UnknownTechnology { project: String, technology: String },
     WorkOnProfessionalProject(String),
     MissingWorkBody(String),
+    InvalidSlug { work: String, error: SlugError },
+    DuplicateSlug(String),
 }
 
 impl fmt::Display for LoadError {
@@ -79,6 +82,12 @@ impl fmt::Display for LoadError {
                     f,
                     "work {work} has no body in WORK_BODIES (content/{work}.md)"
                 )
+            }
+            Self::InvalidSlug { work, error } => {
+                write!(f, "invalid slug in work {work}: {error:?}")
+            }
+            Self::DuplicateSlug(slug) => {
+                write!(f, "slug {slug} is used by more than one work")
             }
         }
     }
@@ -108,6 +117,7 @@ fn parse_v1_data(text: &str) -> Result<V1Data, LoadError> {
         .into_iter()
         .map(|data| convert_project(data, &known))
         .collect::<Result<Vec<_>, _>>()?;
+    ensure_unique_slugs(&projects)?;
 
     Ok(V1Data {
         technologies,
@@ -178,6 +188,7 @@ enum PublicationData {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct WorkData {
     id: String,
+    slug: String,
     title: String,
     description: String,
     live_site: Option<String>,
@@ -267,21 +278,43 @@ fn convert_project(
     })
 }
 
+/// スラッグは URL になるので、作品をまたいで重なっていないことを確かめる。
+fn ensure_unique_slugs(projects: &[AnyProject]) -> Result<(), LoadError> {
+    let mut seen: HashSet<&Slug> = HashSet::new();
+    for project in projects {
+        let AnyProject::Personal(project) = project else {
+            continue;
+        };
+        let Some(work) = project.kind.work.as_ref() else {
+            continue;
+        };
+        if !seen.insert(&work.slug) {
+            return Err(LoadError::DuplicateSlug(work.slug.as_str().to_string()));
+        }
+    }
+    Ok(())
+}
+
 fn convert_work(data: WorkData) -> Result<Work, LoadError> {
     let body = WORK_BODIES
         .iter()
         .find(|(id, _)| *id == data.id)
         .map(|(_, body)| *body)
         .ok_or_else(|| LoadError::MissingWorkBody(data.id.clone()))?;
-    Ok(Work::new(
-        WorkId::from(parse_ulid(&data.id)?),
-        data.title,
-        data.description,
-        data.live_site,
-        body.to_string(),
-        ImageKey::from(data.card_image),
-        ImageKey::from(data.mock_up),
-    ))
+    let slug = Slug::from_text(&data.slug).map_err(|error| LoadError::InvalidSlug {
+        work: data.id.clone(),
+        error,
+    })?;
+    Ok(Work {
+        id: WorkId::from(parse_ulid(&data.id)?),
+        slug,
+        title: data.title,
+        description: data.description,
+        live_site: data.live_site,
+        body: body.to_string(),
+        card_image: ImageKey::from(data.card_image),
+        mock_up: ImageKey::from(data.mock_up),
+    })
 }
 
 fn parse_ulid(text: &str) -> Result<Ulid, LoadError> {
@@ -298,4 +331,93 @@ fn parse_year_month(text: &str) -> Result<YearMonth, LoadError> {
     let month = month.parse::<u8>().map_err(|_| invalid())?;
     let month = Month::try_from(month).map_err(|_| invalid())?;
     Ok(YearMonth { year, month })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `WORK_BODIES` に本文がある作品 ID。本文の無い ID だと、スラッグに辿り着く前に落ちる
+    const PORTFOLIO_WORK_ID: &str = "01MA2E40AH1PE2Z3G3E0HRVJEG";
+    const STACX_WORK_ID: &str = "01MA2E40AH1PE2Z3G3E0HRVAQ1";
+    const PROJECT_IDS: &[&str] = &["01MA2E40AH1PE2Z3G3E0HRTV83", "01MA2E40AH1PE2Z3G3E0HRV2ZJ"];
+
+    /// 作品を持つ公開中の個人開発だけを並べた、最小の v1 のデータ
+    fn build_text(works: &[(&str, &str)]) -> String {
+        let projects = works
+            .iter()
+            .zip(PROJECT_IDS)
+            .map(|((work_id, slug), project_id)| {
+                format!(
+                    r#"{{
+                        "id": "{project_id}",
+                        "kind": "personal",
+                        "title": "案件",
+                        "description": "案件の説明",
+                        "period": {{ "start": "2026-01" }},
+                        "techStack": [],
+                        "publication": "published",
+                        "work": {{
+                            "id": "{work_id}",
+                            "slug": "{slug}",
+                            "title": "作品",
+                            "description": "作品の説明",
+                            "liveSite": null,
+                            "cardImage": "card",
+                            "mockUp": "mock"
+                        }}
+                    }}"#
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(r#"{{ "technologies": [], "projects": [{projects}] }}"#)
+    }
+
+    fn get_slugs(data: &V1Data) -> Vec<&str> {
+        data.projects
+            .iter()
+            .filter_map(|project| match project {
+                AnyProject::Professional(_) => None,
+                AnyProject::Personal(project) => project.kind.work.as_ref(),
+            })
+            .map(|work| work.slug.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn parse_v1_data_returns_slugs_when_works_have_different_slugs() {
+        let text = build_text(&[(PORTFOLIO_WORK_ID, "portfolio"), (STACX_WORK_ID, "stacx")]);
+
+        let result = parse_v1_data(&text);
+
+        let Ok(data) = result else {
+            panic!("expected Ok, got an error");
+        };
+        assert_eq!(get_slugs(&data), ["portfolio", "stacx"]);
+    }
+
+    #[test]
+    fn parse_v1_data_fails_when_two_works_share_a_slug() {
+        let text = build_text(&[(PORTFOLIO_WORK_ID, "stacx"), (STACX_WORK_ID, "stacx")]);
+
+        let result = parse_v1_data(&text);
+
+        assert!(matches!(result, Err(LoadError::DuplicateSlug(slug)) if slug == "stacx"));
+    }
+
+    #[test]
+    fn parse_v1_data_fails_when_a_slug_is_malformed() {
+        let text = build_text(&[(PORTFOLIO_WORK_ID, "My Portfolio")]);
+
+        let result = parse_v1_data(&text);
+
+        assert!(matches!(
+            result,
+            Err(LoadError::InvalidSlug {
+                error: SlugError::InvalidCharacter,
+                ..
+            })
+        ));
+    }
 }
