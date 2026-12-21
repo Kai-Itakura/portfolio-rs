@@ -161,8 +161,8 @@ async fn works_section(cx: &Cx) -> Result<impl View> {
             </div>
             <div class="grid grid-cols-3 gap-4 max-md:grid-cols-1">
                 for item in &works.items {
-                    let href = format!("/works/{}", item.id);
-                    let path = format!("works/{}", item.id);
+                    let href = format!("/works/{}", item.slug);
+                    let path = format!("works/{}", item.slug);
                     let tags: Vec<&str> = item
                         .technologies
                         .iter()

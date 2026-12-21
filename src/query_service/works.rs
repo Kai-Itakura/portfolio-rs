@@ -14,8 +14,8 @@ pub struct Works {
 }
 
 pub struct WorksItem {
-    /// 作品 ID の 26 文字。`/works/{作品 ID}` のスラッグとパンくずに使う
-    pub id: String,
+    /// `/works/{スラッグ}` のパスとパンくずに使う
+    pub slug: String,
     pub title: String,
     pub description: String,
     pub technologies: Vec<String>,
@@ -30,7 +30,9 @@ pub struct WorksItem {
 
 /// DB から読んだ作品 1 件分。公開中の個人開発だけで、技術は名前に置き換え済み
 struct WorksRow {
+    /// 並べるためだけに持つ。表示には出さない
     id: WorkId,
+    slug: String,
     title: String,
     description: String,
     technologies: Vec<String>,
@@ -66,6 +68,7 @@ fn to_works_row(
     let work = project.kind.work.as_ref()?;
     Some(WorksRow {
         id: work.id,
+        slug: work.slug.as_str().to_string(),
         title: work.title.clone(),
         description: work.description.clone(),
         technologies: project
@@ -96,7 +99,7 @@ fn sort_works_rows(mut rows: Vec<WorksRow>) -> Vec<WorksRow> {
 
 fn to_works_item(row: WorksRow) -> WorksItem {
     WorksItem {
-        id: row.id.to_string(),
+        slug: row.slug,
         title: row.title,
         description: row.description,
         technologies: sort_names(row.technologies),
@@ -263,7 +266,7 @@ mod tests {
     }
 
     #[test]
-    fn get_works_returns_work_id_as_slug_when_project_has_work() {
+    fn get_works_returns_work_slug_when_project_has_work() {
         let db = build_db(
             vec![build_personal(
                 1,
@@ -276,7 +279,7 @@ mod tests {
 
         let result = get_works(&db);
 
-        assert_eq!(result.items[0].id, Ulid::from(10u128).to_string());
+        assert_eq!(result.items[0].slug, "work-10");
     }
 
     #[test]
