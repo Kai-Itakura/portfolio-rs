@@ -58,5 +58,5 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - run: |
-          docker buildx imagetools create --tag "$IMAGE:latest" \
+          docker buildx imagetools create --tag "$IMAGE:latest" --tag "$IMAGE:$GITHUB_SHA" \
             "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
