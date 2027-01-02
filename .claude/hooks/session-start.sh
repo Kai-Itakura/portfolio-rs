@@ -20,11 +20,9 @@ hashes="$HOME/.claude/plugins/.session-start-pstack.sha256"
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
 
-  claude plugin marketplace list | grep -q 'cursor-plugins' \
-    || claude plugin marketplace add cursor/plugins
   claude plugin marketplace list | grep -q 'kai-plugins' \
     || claude plugin marketplace add Kai-Itakura/plugins
-  claude plugin install pstack@cursor-plugins
+  claude plugin install pstack@kai-plugins
   claude plugin install pstack-ja@kai-plugins
 
   mkdir -p "$(dirname "$hashes")"
