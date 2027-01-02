@@ -1,0 +1,53 @@
+# syntax=docker/sandbox-kit:3
+# Docker Sandboxes の pi に、このサイトの開発に使う道具を足す mixin。使い方は docs/sandbox.md
+schemaVersion: "3"
+kind: mixin
+displayName: Topcoat dev tools
+description: Rust、topcoat-cli、just と、C コンパイラを足す
+
+args:
+  # rust-toolchain.toml の channel と同じ版にする
+  rust:
+    default: "1.100"
+    pattern: '^[0-9]+\.[0-9]+(\.[0-9]+)?$'
+    buildArg: RUST_VERSION
+  # Cargo.lock の topcoat と同じ版にする
+  topcoat:
+    default: "0.10.0"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: TOPCOAT_CLI_VERSION
+  just:
+    default: "1.60.0"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: JUST_VERSION
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - deb.debian.org
+          - dhi.io
+      runtime:
+        allow:
+          # crate とツールチェーン
+          - index.crates.io
+          - static.crates.io
+          - static.rust-lang.org
+          # build.rs が取りに行くアイコン、フォント、Tailwind CSS
+          - cdn.jsdelivr.net
+          - api.fontsource.org
+          - github.com
+          - release-assets.githubusercontent.com
+          # Orca が初回の接続で node-pty をビルドするときの、Node のヘッダー
+          - nodejs.org
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # Rust のリンクと、Orca のターミナルが使う node-pty のビルドに要る
+        - command: >-
+            apt-get update
+            && apt-get install -y --no-install-recommends -o DPkg::Lock::Timeout=120
+            build-essential pkg-config python3
+          user: "0"
+          description: Install C compiler and Python
