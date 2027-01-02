@@ -8,3 +8,10 @@ impl From<String> for ImageKey {
         Self(key)
     }
 }
+
+impl ImageKey {
+    /// 引き当てる側がキーの文字列を読むためのもの。
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}

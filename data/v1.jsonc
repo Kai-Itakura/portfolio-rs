@@ -6,23 +6,81 @@
     { "id": "01M836R4TP0M7FNABRPJ0G6V9S", "name": "Go", "category": "Language" },
     { "id": "01M836R4TQ4XR9MBBFT2CQRM1S", "name": "TypeScript", "category": "Language" },
     { "id": "01M836R4TRF2MEX6Q5ZSSVZVM8", "name": "JavaScript", "category": "Language" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRRXCB", "name": "Rust", "category": "Language" },
     { "id": "01M836R4TZ5VE1VFQAC2BGRFCS", "name": "React", "category": "Framework" },
     { "id": "01M836R4V0DXB1VD18H5445QHK", "name": "React Router v7", "category": "Framework" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRSMJR", "name": "React Router v8", "category": "Framework" },
     { "id": "01M836R4V14THXVH8A7R9CRVQV", "name": "Next.js", "category": "Framework" },
     { "id": "01M836R4V206PT48JHENJAB4WA", "name": "Node.js", "category": "Language" },
     { "id": "01M836R4V3EKXD1NPBPMDWZBMD", "name": "Tailwind CSS", "category": "Framework" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRS53T", "name": "Topcoat", "category": "Framework" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRSWA7", "name": "Hono", "category": "Framework" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRTKGM", "name": "Drizzle ORM", "category": "Framework" },
     { "id": "01M836R4V884EG65QG2VDPXN3C", "name": "MySQL", "category": "Database" },
     { "id": "01M836R4S2Q6BD7CJ14S4NYVT2", "name": "PostgreSQL", "category": "Database" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRTBS5", "name": "Cloudflare D1", "category": "Database" },
     { "id": "01M836R4V9K7W0YN7J1XQBB7GE", "name": "Docker", "category": "Infrastructure" },
     { "id": "01M836R4VAD8VETE8HQTBZQNTH", "name": "Kubernetes", "category": "Infrastructure" },
     { "id": "01M836R4VBPYENG5JD07KNE6HG", "name": "AWS", "category": "Infrastructure" },
-    { "id": "01M836R4VDZC1A3P1HNTRNGXA8", "name": "GitHub Actions", "category": "Infrastructure" }
+    { "id": "01M836R4VDZC1A3P1HNTRNGXA8", "name": "GitHub Actions", "category": "Infrastructure" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRSCV9", "name": "Google Cloud Run", "category": "Infrastructure" },
+    { "id": "01MA2E40AH1PE2Z3G3E0HRT41P", "name": "Cloudflare Workers", "category": "Infrastructure" }
   ],
 
   // 案件。kind: "professional" | "personal"
   // publication: "published" | "unpublished" | "removedUpstream"
   // period は YYYY-MM。period.end を省くと継続中。work は個人開発だけが持てる。
+  // work.slug は `/works/{スラッグ}` の URL になる。英小文字・数字・ハイフンだけで、作品どうしで重ねない。
   "projects": [
+    {
+      "id": "01MA2E40AH1PE2Z3G3E0HRTV83",
+      "kind": "personal",
+      "title": "Kai Itakura | Portfolio",
+      "description": "Rust と Topcoat で書いた個人のポートフォリオ。Cloud Run にコンテナで載せる",
+      "period": { "start": "2026-08" },
+      "techStack": [
+        "01MA2E40AH1PE2Z3G3E0HRRXCB", // Rust
+        "01MA2E40AH1PE2Z3G3E0HRS53T", // Topcoat
+        "01M836R4V9K7W0YN7J1XQBB7GE", // Docker
+        "01MA2E40AH1PE2Z3G3E0HRSCV9" // Google Cloud Run
+      ],
+      "publication": "published",
+      "work": {
+        "id": "01MA2E40AH1PE2Z3G3E0HRVJEG",
+        "slug": "portfolio",
+        "title": "Kai Itakura | Portfolio",
+        "description": "Rust と Topcoat で書いた個人のポートフォリオ。Cloud Run にコンテナで載せる",
+        "liveSite": null,
+        "cardImage": "portfolio-card",
+        "mockUp": "portfolio-mock"
+      }
+    },
+    {
+      "id": "01MA2E40AH1PE2Z3G3E0HRV2ZJ",
+      "kind": "personal",
+      "title": "StacX",
+      "description": "業務中の学びを 1 分メモとして貯め、STAR フレームワークに肉付けして職務経歴書として出力する個人向けアプリ",
+      "period": { "start": "2026-05" },
+      "techStack": [
+        "01M836R4TQ4XR9MBBFT2CQRM1S", // TypeScript
+        "01MA2E40AH1PE2Z3G3E0HRSMJR", // React Router v8
+        "01MA2E40AH1PE2Z3G3E0HRSWA7", // Hono
+        "01MA2E40AH1PE2Z3G3E0HRT41P", // Cloudflare Workers
+        "01MA2E40AH1PE2Z3G3E0HRTBS5", // Cloudflare D1
+        "01MA2E40AH1PE2Z3G3E0HRTKGM", // Drizzle ORM
+        "01M836R4V3EKXD1NPBPMDWZBMD" // Tailwind CSS
+      ],
+      "publication": "published",
+      "work": {
+        "id": "01MA2E40AH1PE2Z3G3E0HRVAQ1",
+        "slug": "stacx",
+        "title": "StacX",
+        "description": "業務中の学びを 1 分メモとして貯め、STAR フレームワークに肉付けして職務経歴書として出力する個人向けアプリ",
+        "liveSite": null,
+        "cardImage": "stacx-card",
+        "mockUp": "stacx-mock"
+      }
+    },
     {
       "id": "01M836R4VQKRW66JKXY3Z0TWRD",
       "kind": "professional",

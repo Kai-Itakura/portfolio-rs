@@ -3,6 +3,7 @@ pub mod period;
 pub mod project_id;
 pub mod project_kind;
 pub mod publication;
+pub mod slug;
 pub mod work;
 pub mod work_id;
 pub mod year_month;
@@ -18,7 +19,6 @@ use work::Work;
 use crate::domain::technology::technology_id::TechnologyId;
 
 /// 1 件の案件。種類 `K` は `Professional` か `Personal` のどちらか。
-#[expect(dead_code, reason = "ページとクエリサービスから使うまでの間")]
 pub struct Project<K: ProjectKind> {
     pub id: ProjectId,
     pub title: String,
