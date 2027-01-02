@@ -1,11 +1,5 @@
 {
   "extraKnownMarketplaces": {
-    "cursor-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "cursor/plugins"
-      }
-    },
     "kai-plugins": {
       "source": {
         "source": "github",
@@ -14,7 +8,7 @@
     }
   },
   "enabledPlugins": {
-    "pstack@cursor-plugins": true,
+    "pstack@kai-plugins": true,
     "pstack-ja@kai-plugins": true
   },
   "hooks": {
